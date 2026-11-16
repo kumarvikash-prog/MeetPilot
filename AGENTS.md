@@ -1,0 +1,54 @@
+# MeetPilot — agent rules
+
+MeetPilot is a personal portfolio app: upload a meeting transcript, get an AI summary, decisions and
+proposed action items, approve them into tasks, and ask cited questions. Read `docs/PLAN.md` for the
+full plan; the step you are working on is in its "Build order". Keep it simple: do not overengineer.
+
+## Layout and commands
+- `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI
+- Install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
+  (fill in the real commands in Step 1 and keep this list accurate)
+
+## Non-negotiable rules
+- Authorization is enforced on the server. Permission rules live only in `api/src/permissions.ts`.
+- Every query on workspace data takes `workspaceId` explicitly. Never trust user, workspace or role from a request body.
+  Non-members get 404.
+- Only Express touches the database and R2. FastAPI is a stateless AI service reached with the `X-AI-Key` header.
+- The AI never creates tasks. Owner names stay as text and are never auto-assigned. Unknown values stay empty.
+- A meeting is "Completed" only after indexing; it is never searched by Ask until then (plan D12).
+- Schema changes: `drizzle-kit generate`, review the SQL, never `push`, never edit a migration that has run.
+  There is one Neon database for dev, tests and production: never run DROP, TRUNCATE or bulk DELETE, and tests must
+  create their own `test-<random>` data and leave other rows alone. I run migrations myself.
+- Never read, print, log or commit `.env` or secrets. Never log transcript text, questions or keys.
+- Not in the first version (plan §1.3): do not add these features. Do not change a decision in plan §3 without asking.
+
+## How to work
+1. Read the plan step and the code around your change. Reuse existing helpers, components and patterns.
+2. For anything beyond one file, or any schema/auth/permission change: write a short plan first and wait for approval.
+3. Smallest change that meets the step's "Done when". No drive-by refactors. No new dependency without saying why.
+4. External calls (Gemini, R2, FastAPI) always have timeouts and visible error states.
+5. Tests: only security, authorization, database integrity and AI checks (plan §6 lists them per step). Never weaken,
+   skip or delete a test to make it pass.
+6. Run typecheck, lint and the step's tests before reporting. Report what you ran and saw, and what you did not verify.
+7. Work on a branch per step with small commits. Never work on `main`, never force-push.
+8. If unsure of a library or API detail, read the installed types or official docs. Don't invent functions.
+9. Stop and ask when: schema/permissions/auth/invitations are involved, a security choice is unclear, the plan and code
+   disagree, or the task seems to need something from plan §1.3.
+
+## Frontend (design quality policy)
+Read `DESIGN.md` and look at the running app before any UI work.
+1. Inspect the existing app and understand its design language first.
+2. Use installed design skills when relevant; don't invoke every skill.
+3. New page or substantial redesign: use Oil UI to explore directions, then I choose one.
+4. After building: Impeccable `critique`, then `audit`; fix what matters.
+5. Animations and interactions: use Emil Kowalski's skills (`emil-design-eng`, `review-animations`, `improve-animations`).
+6. Stageshow only for demos, marketing visuals and faux product UI (never inside the real app).
+7. No new design system without an explicit reason. 8. Reuse existing components, tokens and interaction patterns.
+9. Shared identity, different page compositions; not every page identical.
+10. Test in a real browser at desktop (~1280 px) and mobile (~390 px) widths.
+11. Review screenshots before calling the task done.
+12. Prefer removing design elements to adding decoration.
+
+## Definition of done (every task)
+Code works, step's tests pass, typecheck and lint clean, no secrets or transcript text in logs, UI checked in a browser at
+both sizes, decisions worth remembering added to `docs/decisions.md` as one line, and a short honest report.
