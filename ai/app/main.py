@@ -1,7 +1,8 @@
 import hmac
 import os
 
-from fastapi import FastAPI, HTTPException, Request
+from fastapi import FastAPI, Request
+from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 
 _DOCS_ENABLED = os.environ.get("DOCS_ENABLED", "false").lower() == "true"
@@ -30,7 +31,7 @@ class AIKeyMiddleware(BaseHTTPMiddleware):
 
         # Constant-time comparison to prevent timing attacks
         if not expected or not hmac.compare_digest(expected, provided):
-            raise HTTPException(status_code=401, detail="Unauthorized")
+            return JSONResponse(status_code=401, content={"detail": "Unauthorized"})
 
         return await call_next(request)
 

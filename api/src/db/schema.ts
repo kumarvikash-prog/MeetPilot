@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import {
   pgTable,
   pgEnum,
@@ -128,7 +129,7 @@ export const workspaceMemberships = pgTable(
     // D1: exactly one owner per workspace (§4.2)
     oneOwnerPerWorkspace: uniqueIndex('wm_one_owner_per_workspace')
       .on(table.workspaceId)
-      .where(/* sql */ `role = 'owner'`),
+      .where(sql`role = 'owner'`),
   }),
 );
 
