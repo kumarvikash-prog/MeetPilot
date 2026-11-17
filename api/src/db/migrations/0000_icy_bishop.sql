@@ -140,7 +140,8 @@ CREATE TABLE IF NOT EXISTS "workspace_memberships" (
 	"workspace_id" uuid NOT NULL,
 	"user_id" uuid NOT NULL,
 	"role" "workspace_role" NOT NULL,
-	"joined_at" timestamp with time zone DEFAULT now() NOT NULL
+	"joined_at" timestamp with time zone DEFAULT now() NOT NULL,
+	CONSTRAINT "wm_user_workspace_unique" UNIQUE("user_id","workspace_id")
 );
 --> statement-breakpoint
 CREATE TABLE IF NOT EXISTS "workspaces" (
@@ -317,5 +318,4 @@ CREATE INDEX IF NOT EXISTS "meetings_workspace_idx" ON "meetings" USING btree ("
 CREATE INDEX IF NOT EXISTS "tasks_workspace_idx" ON "tasks" USING btree ("workspace_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "tasks_assignee_idx" ON "tasks" USING btree ("assignee_user_id");--> statement-breakpoint
 CREATE INDEX IF NOT EXISTS "wi_workspace_idx" ON "workspace_invitations" USING btree ("workspace_id");--> statement-breakpoint
-CREATE UNIQUE INDEX IF NOT EXISTS "wm_user_workspace_unique" ON "workspace_memberships" USING btree ("user_id","workspace_id");--> statement-breakpoint
 CREATE UNIQUE INDEX IF NOT EXISTS "wm_one_owner_per_workspace" ON "workspace_memberships" USING btree ("workspace_id") WHERE role = 'owner';

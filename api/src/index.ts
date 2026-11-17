@@ -10,6 +10,10 @@ app.get('/health', (_req, res) => {
   res.status(200).json({ status: 'ok', service: 'meetpilot-api' });
 });
 
+app.get('/api/health', (_req, res) => {
+  res.status(200).json({ status: 'ok', service: 'meetpilot-api' });
+});
+
 if (config.NODE_ENV !== 'test') {
   app.listen(config.PORT, () => {
     console.log(`MeetPilot API listening on port ${config.PORT}`);

@@ -9,6 +9,7 @@ import {
   integer,
   date,
   jsonb,
+  unique,
   uniqueIndex,
   index,
   foreignKey,
@@ -122,7 +123,7 @@ export const workspaceMemberships = pgTable(
   },
   (table) => ({
     // Enables composite FK references from other tables
-    uniqueUserWorkspace: uniqueIndex('wm_user_workspace_unique').on(
+    uniqueUserWorkspace: unique('wm_user_workspace_unique').on(
       table.userId,
       table.workspaceId,
     ),

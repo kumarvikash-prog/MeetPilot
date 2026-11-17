@@ -56,8 +56,8 @@ describe('Schema: tables', () => {
     for (const table of REQUIRED_TABLES) {
       expect(names, `Table "${table}" should exist`).toContain(table);
     }
-    // No extra tables (guards against stale tables from earlier schema drafts)
-    const unexpected = names.filter((n) => !REQUIRED_TABLES.includes(n));
+    // No extra tables (guards against stale tables from earlier schema drafts; ignores drizzle internal table)
+    const unexpected = names.filter((n) => !REQUIRED_TABLES.includes(n) && n !== '__drizzle_migrations');
     expect(unexpected, `Unexpected tables: ${unexpected.join(', ')}`).toHaveLength(0);
   });
 });
