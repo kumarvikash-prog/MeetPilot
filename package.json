@@ -6,15 +6,15 @@
   "scripts": {
     "dev:web": "pnpm --filter web dev",
     "dev:api": "pnpm --filter api dev",
-    "dev:ai": "cd ai && uvicorn app.main:app --reload --port 8000",
+    "dev:ai": "cd ai && uv run uvicorn app.main:app --reload --port 8000",
     "dev": "pnpm --filter \"*\" --parallel dev",
     "build": "pnpm --filter \"*\" build",
     "typecheck": "pnpm --filter \"*\" typecheck",
     "lint": "pnpm --filter \"*\" lint",
-    "test": "pnpm --filter api test && (cd ai && pytest)"
+    "test": "pnpm --filter api test && (cd ai && uv run pytest)"
   },
   "engines": {
     "node": ">=20.0.0"
   },
-  "packageManager": "pnpm@9.0.0"
+  "packageManager": "pnpm@12.21.0"
 }

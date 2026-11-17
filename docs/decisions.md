@@ -4,7 +4,7 @@ One line per non-obvious decision an agent or developer makes ("Chose X over Y b
 
 - D1: Workspace is the tenant boundary; users can belong to multiple workspaces with roles Owner or Member (single owner).
 - D2: Workspace is scoped in the URL `/api/v1/workspaces/:workspaceId/...`; non-members receive 404 to prevent workspace existence leak.
-- D3: Sessions use a cryptographically random 32-byte token stored as SHA-256 hash in DB, with 30-day fixed expiry and Argon2id password hashing.
+- D3: Authentication uses a 15-minute HS256 JWT access token (jose, memory-only in SPA, identity claims only) plus a 30-day revocable refresh token (32 random bytes as HttpOnly/Secure/SameSite=Strict cookie scoped to /api/v1/auth, SHA-256 hash in refresh_tokens table) with Argon2id password hashing.
 - D4: Task creation allows Owner to assign to any member; Members can only assign tasks to themselves.
 - D5: Task deletion allows Owner to delete any task; Members can only delete tasks they created that remain assigned to them.
 - D6: Invitations are bearer links with SHA-256 token hash storage, 48-hour expiration, and single-use acceptance without email matching.
@@ -27,3 +27,5 @@ One line per non-obvious decision an agent or developer makes ("Chose X over Y b
 - D23: Meeting processing status, stage, and errors are served as part of the meeting detail response.
 - D24: FastAPI service enforces request-body size limits, rate limiting, and never logs transcript text or API keys.
 - D25: Single Neon database without branching used across dev, tests, and production, with test data isolated via test-prefixed IDs.
+- D26: Consequences of JWT auth: unrevocable access tokens until 15m expiry, non-rotated refresh tokens, Origin check on refresh/logout for CSRF, and Express->FastAPI link stays a shared key.
+- D27: Python tooling uses uv exclusively (pyproject.toml, uv.lock, .python-version pinned to 3.12); no pip install, requirements.txt, or manual venv.

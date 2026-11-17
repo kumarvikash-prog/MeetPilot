@@ -23,7 +23,7 @@ A member uploads a transcript (TXT first, PDF later). The app produces a summary
 | Database | Neon PostgreSQL + pgvector |
 | File storage | Cloudflare R2, used directly through the S3 SDK |
 | LLM | Gemini (analysis and answers); Gemini embeddings |
-| Auth | Email + password, password hashing, server-side sessions |
+| Auth | Email + password (Argon2id); **JWT access token + revocable refresh token** |
 | Workspace | Owner and Member roles; bearer-link invitations (48 h, single use); basic member list |
 | Meetings | Upload TXT; PDF added after TXT works (Step 9) |
 | AI analysis | Summary, key points, decisions, action items |
@@ -39,7 +39,7 @@ A member uploads a transcript (TXT first, PDF later). The app produces a summary
 Risks extraction · workspace dashboard · task board · transcript search and highlighting · relative-date resolution · duplicate-upload detection · lease/heartbeat/backoff job machinery · storage abstraction · signed internal tokens · member removal, leaving and ownership transfer · email verification and password reset · invitation emails · audit trail · usage ledger · daily upload caps and AI kill switch · saved chat history and demo workspace · drag-and-drop · advanced task filtering and sorting · workspace timezones · custom test runners, gate sign-offs, migration manifests · automated CI (optional later).
 
 ### 1.4 Non-negotiable (kept even though everything else is simple)
-Password hashing · session authentication · server-side authorization · workspace isolation · foreign keys and constraints · input validation · private file storage · human approval of AI action items · idempotent task conversion · RAG citations · visible AI errors with Retry · basic tests for authorization and the critical flows.
+Password hashing · JWT authentication · server-side authorization · workspace isolation · foreign keys and constraints · input validation · private file storage · human approval of AI action items · idempotent task conversion · RAG citations · visible AI errors with Retry · basic tests for authorization and the critical flows.
 
 ### 1.5 Done means
 You can register, create a workspace, invite a second account by link, upload a TXT transcript, watch it process, review and convert action items into tasks, manage tasks, ask a question and see cited passages, and it runs on Render with a README that explains setup and limitations.
@@ -52,7 +52,7 @@ You can register, create a workspace, invite a second account by link, upload a 
 
 ```text
 Browser (React, served by Express — same origin)
-        │ HTTPS, session cookie
+        │ HTTPS · Authorization: Bearer <JWT>  (+ HttpOnly refresh cookie on /auth)
         ▼
 Express + TypeScript ──► Neon PostgreSQL + pgvector
    │   (auth, workspaces, tasks,      (all application data)
@@ -67,8 +67,8 @@ Express + TypeScript ──► Neon PostgreSQL + pgvector
 
 | Component | Does | Must not |
 |---|---|---|
-| **React** | UI, form validation, routing | Hold secrets; be the only place a rule is enforced |
-| **Express** | Auth, sessions, authorization, all DB and R2 access, upload handling, job worker, retrieval SQL, calling FastAPI | Call Gemini directly; trust a user or workspace ID from the request body |
+| **React** | UI, form validation, routing, keeps the access token in memory and refreshes it | Hold secrets; be the only place a rule is enforced |
+| **Express** | Auth (issues and verifies JWTs, manages refresh tokens), authorization, all DB and R2 access, upload handling, job worker, retrieval SQL, calling FastAPI | Call Gemini directly; trust a user or workspace ID from the request body |
 | **FastAPI** | Analysis, evidence checks, chunking, embeddings, answer generation, PDF text extraction (Step 9) | Be reachable without the shared secret; know about users or permissions |
 | **Postgres** | Records, constraints, triggers, vectors | Hold business policy |
 | **R2** | Original files | Be public |
@@ -80,7 +80,7 @@ Express + TypeScript ──► Neon PostgreSQL + pgvector
 meetpilot/
   web/    React + Vite + TS
   api/    Express + TS (serves the web build; Drizzle schema and migrations live in api/src/db)
-  ai/     FastAPI (Python 3.12) + pytest + eval script
+  ai/     FastAPI (Python 3.12, managed with uv: pyproject.toml, uv.lock, .python-version) + pytest + eval script
   README.md  .env.example
   AGENTS.md            rules for AI coding agents (Appendix E.1)
   PRODUCT.md DESIGN.md design memory written by Impeccable (§11.3)
@@ -97,7 +97,8 @@ Validation schemas (Zod) live in `api/`; the web app has simple mirrored checks.
 |---|---|
 | D1 | Workspace is the tenant. A user can belong to several workspaces. Two roles, **Owner** and **Member**; exactly one owner per workspace. |
 | D2 | The workspace is in the URL: `/api/v1/workspaces/:workspaceId/...`. A non-member gets **404** (no existence leak). |
-| D3 | **Sessions:** random 32-byte token in an `HttpOnly`, `Secure`, `SameSite=Lax` cookie; only its SHA-256 hash is stored in `sessions`; a fixed **30-day expiry** from login (no sliding or idle expiry). State-changing requests must have an `Origin` equal to `APP_BASE_URL`. **Passwords:** Argon2id, minimum 10 characters; login errors are generic. |
+| D3 | **Authentication: JWT access token plus a revocable refresh token.** **Access token:** a signed JWT (HS256 with the `jose` library; `JWT_SECRET`, at least 32 random bytes), valid **15 minutes**, with only the claims `sub` (user id), `iat`, `exp`, `iss`, `aud`. **No role, workspace or permission claims:** membership and role are read from the database on every request, so changes take effect at once. Verification always pins the algorithm and checks signature, `exp`, `iss` and `aud`. It travels in the `Authorization: Bearer` header and the SPA keeps it **in memory only** (never `localStorage` or `sessionStorage`). **Refresh token:** 32 random bytes (not a JWT), set by Express as an `HttpOnly`, `Secure`, `SameSite=Strict` cookie scoped to the path `/api/v1/auth`, valid 30 days; only its SHA-256 hash is stored in `refresh_tokens`. `POST /auth/refresh` exchanges it for a new access token. The SPA calls it on page load and whenever an API call returns 401 `TOKEN_EXPIRED` (one refresh in flight at a time, then retry the request once). **Logout** deletes the refresh-token row and clears the cookie; a **password change** deletes all of that user's refresh tokens. **Passwords:** Argon2id, minimum 10 characters; login errors are generic. |
+| D26 | **Consequences of D3, accepted on purpose.** (1) An access token cannot be revoked: after logout or a password change an already-issued token still works until it expires (at most 15 minutes). (2) Refresh tokens are not rotated (rotation races between browser tabs and needs reuse detection); a stolen refresh cookie is valid until logout, a password change or 30 days. (3) **CSRF:** ordinary API calls use the Authorization header, which another site cannot attach, so they need no CSRF defence. The only cookie-based routes, `/auth/refresh` and `/auth/logout`, require `Origin` to equal `APP_BASE_URL` on top of `SameSite=Strict`. (4) The **internal Express → FastAPI link stays a shared key** (D24), not a JWT, because it authenticates one service to another, not users. |
 | D4 | **Task rules** per §5.1. One creation rule: the owner creates tasks for any member, a member for themselves only. Every task has an assignee. |
 | D5 | **Task deletion (one rule):** the Owner can delete any task; a Member can delete only a task they created **and that is still assigned to them**. Statuses: `todo`, `in_progress`, `completed`. |
 | D6 | **Invitations are bearer links.** The owner clicks "Create invite link"; the app generates a cryptographically random token, shows the link once, and stores only the token's hash. **Whoever holds the link and has an account can join as a Member**, so the owner treats it like a password and shares it privately. The link is **single-use** (invalid after acceptance), **expires after 48 hours**, and can be revoked. There is no email on the invitation and no email matching, because without email verification a matching check proves nothing (anyone can register that address). Verified-email invitations are a later feature. Operations: create, list, accept, revoke. |
@@ -118,6 +119,7 @@ Validation schemas (Zod) live in `api/`; the web app has simple mirrored checks.
 | D21 | **Migrations:** Drizzle Kit only. Generate, review, run against Neon's direct connection from your machine before deploying. Don't edit a migration after it has run on production. |
 | D22 | **Monitoring:** no uptime pinger. Render's free services sleep after 15 idle minutes and have a 750-hour monthly allowance; a 5-minute ping would burn it. The first request after idle is slow, and the UI says so. |
 | D23 | **Meeting status is part of the meeting detail response** (no separate progress API, no percentages). |
+| D27 | **Python tooling is `uv`.** The `ai/` service is a uv project: dependencies are declared in `ai/pyproject.toml` and locked in a committed `ai/uv.lock`; the Python version is pinned in `ai/.python-version` (3.12). Commands: `uv sync` (install), `uv add <pkg>` / `uv remove <pkg>` (change dependencies), `uv run pytest`, `uv run fastapi dev` or `uv run uvicorn app.main:app` (run), `uv lock --check` (is the lock current), `uvx pip-audit` (vulnerability check). **No `pip install`, no `requirements.txt`, no manual virtualenv.** Dev-only tools (pytest, ruff) go in the dev dependency group (`uv add --dev`). On Render the build runs `uv sync --frozen --no-dev` (install uv first if the Python build image doesn't include it; confirm in Step 1) and the start command runs `uv run uvicorn …`. JavaScript stays on pnpm. |
 | D25 | **One database, nothing else.** A single Neon database with a single branch, used for development, tests and the deployed app. **No local Postgres, no Neon branches.** The same `DATABASE_URL` values go in your local `.env` and in Render. Consequences accepted on purpose: (1) every migration touches the live data, so you read the generated SQL, run it yourself, and take a `pg_dump` first when a migration drops or rewrites anything; (2) agents and tests never run `DROP`, `TRUNCATE` or bulk `DELETE`; (3) tests create their own uniquely named users and workspaces (`test-<random>`), never touch other rows, and database-integrity tests run inside a transaction that is rolled back; (4) test meetings cannot be deleted (D7), so test data accumulates and is cleared only by you, deliberately, when you drop the tables; (5) your dev server wakes Neon like any other client, so expect a short delay on the first query after idle. |
 | D24 | **FastAPI hardening:** a request-body size limit on every route; a simple rate limit on the AI routes (generous, since only Express calls them); the shared key and transcript text are **never logged**. The key authenticates Express *as a service*; it does not authorize users. Express still enforces every user and workspace permission. |
 
@@ -125,7 +127,7 @@ Validation schemas (Zod) live in `api/`; the web app has simple mirrored checks.
 
 ## 4. Data model
 
-The schema is the earlier design with the simplifications below. **13 tables:** `users`, `sessions` · `workspaces`, `workspace_memberships`, `workspace_invitations` · `meetings`, `meeting_transcripts`, `meeting_analyses`, `decisions`, `action_items` · `tasks` · `ai_jobs`, `meeting_chunks`.
+The schema is the earlier design with the simplifications below. **13 tables:** `users`, `refresh_tokens` · `workspaces`, `workspace_memberships`, `workspace_invitations` · `meetings`, `meeting_transcripts`, `meeting_analyses`, `decisions`, `action_items` · `tasks` · `ai_jobs`, `meeting_chunks`.
 
 ### 4.1 What to change from the existing schema files (they still describe the older, larger design)
 
@@ -142,7 +144,7 @@ The schema is the earlier design with the simplifications below. **13 tables:** 
 | `workspace_memberships`: **remove** `status`, `removed_at` and the two checks that use them; a membership row existing means the user is a member | Member removal is not in the MVP |
 | Remove the `require_active_member` triggers (they only existed to reject removed members); the composite foreign keys to `workspace_memberships` already guarantee that an assignee, creator or reviewer belongs to the workspace | Same |
 | `workspace_invitations`: **remove** `email`, its pending-unique index, normalisation check and email index; keep `token_hash`, `invited_by_user_id`, `expires_at` (48 h), `accepted_at`, `accepted_by_user_id`, `revoked_at` | D6 |
-| `sessions`: remove `last_seen_at`; `expires_at` is set to login time + 30 days | D3 |
+| **Replace `sessions` with `refresh_tokens`**: `id`, `user_id`, `token_hash` (unique), `created_at`, `expires_at` (login time + 30 days); no `last_seen_at`. Clean expired rows opportunistically at login | D3 |
 | `prevent_meeting_delete` trigger: **keep, but make it unconditional** (always refuse a delete; drop the `allow_purge` bypass, there is no purge script). To reset during development, drop and recreate the tables (D25) | One rule, already tested, almost no cost; D7 |
 | Remove the `conversations` triggers from `custom_integrity.sql` | Table is gone |
 
@@ -206,7 +208,7 @@ The meeting detail response carries `status`, `stage`, `error` and `hasAnalysis`
 
 | Area | Routes |
 |---|---|
-| Auth | `POST /auth/register`, `/auth/login`, `/auth/logout`, `GET /auth/me` |
+| Auth | `POST /auth/register`, `/auth/login` (both return `{ accessToken, user }` and set the refresh cookie), `POST /auth/refresh`, `POST /auth/logout`, `GET /auth/me` (Bearer) |
 | Workspaces | `POST /workspaces`, `GET /workspaces`, `GET/PATCH /workspaces/:wid` (PATCH owner) |
 | Members | `GET /workspaces/:wid/members` |
 | Invitations | `POST/GET /workspaces/:wid/invitations`, `DELETE …/invitations/:id` (owner); `POST /invitations/accept` (logged in) |
@@ -216,7 +218,7 @@ The meeting detail response carries `status`, `stage`, `error` and `hasAnalysis`
 | Ask | `POST /workspaces/:wid/ask` |
 | FastAPI (shared key) | `POST /analyze`, `/embed`, `/embed-query`, `/answer`, `/extract-pdf` (Step 9); `GET /health` |
 
-Errors use one shape: `{ "error": { "code", "message" } }`. Lists use `limit` and `offset`.
+Errors use one shape: `{ "error": { "code", "message" } }`. Missing or invalid token: 401 `UNAUTHENTICATED`; expired access token: 401 `TOKEN_EXPIRED`. Lists use `limit` and `offset`.
 
 ---
 
@@ -226,23 +228,23 @@ Do the steps in order and verify each one before the next. Each step ends with *
 
 ### Step 1 — Project setup and database (9–14 h)
 - Accounts: GitHub, Neon, Render, Cloudflare (R2), Google AI Studio. Set a Gemini spending alert. Keys go in a password manager and a local untracked `.env`.
-- Monorepo layout (§2.1), TypeScript strict, ESLint, Prettier, `.env.example`, a config module that fails fast on missing env.
+- Monorepo layout (§2.1), TypeScript strict, ESLint, Prettier, `.env.example`, a config module that fails fast on missing env. Python service: `uv init` in `ai/`, pin Python 3.12, `uv add fastapi uvicorn pydantic` and `uv add --dev pytest ruff`, commit `uv.lock` (D27).
 - Create the one Neon database (D25) and enable the `vector` extension. Apply the simplified schema (§4) with Drizzle Kit over the **direct** connection: extensions → generated schema → integrity SQL. Note both connection strings (pooled for the app, direct for migrations) and confirm pgvector works.
 - **Agent workspace (about 1–2 h, §11):** commit `AGENTS.md` (Appendix E.1) and `docs/PLAN.md`; install Impeccable, Oil UI and Emil Kowalski's skills at project scope for **both Codex and Antigravity**; confirm each tool lists them; run Impeccable `init` to write `PRODUCT.md`; create `docs/decisions.md`.
-- Recommended: deploy a hello-world (React → Express → FastAPI `/health` with the key → Neon) to Render now; it takes about an hour and shows you the cold-start behaviour early.
+- Recommended: deploy a hello-world (React → Express → FastAPI `/health` with the key → Neon) to Render now; it takes about an hour and shows you the cold-start behaviour early. This is also where you confirm that Render can build the FastAPI service with `uv sync --frozen --no-dev`.
 
 **Done when:** Express connects to Neon from your machine, the tables exist, the hello-world works locally (and on Render if you did it), and both Codex and Antigravity can list the installed skills and have read `AGENTS.md`.
 **Tests:** port the existing database smoke test, trimmed to 13 tables, running every check inside a rolled-back transaction so nothing is left in the database.
 
 ### Step 2 — Authentication and workspace (14–20 h)
-- Register, login, logout, `me`: Argon2id, sessions (D3), Origin check, helmet, rate limits on login and register.
+- Register, login, refresh, logout, `me`: Argon2id; JWT access token and refresh token exactly as D3 (use `jose`; pin `HS256`; check `iss`/`aud`/`exp`); a `requireAuth` middleware that verifies the Bearer token and sets the user id (nothing else) on the request; Origin check on `refresh` and `logout`; helmet; rate limits on login, register and refresh.
 - Workspaces: create (creator becomes the single owner in the same transaction), list, get, rename (owner).
 - **Tenant middleware:** finds the user's membership for `:workspaceId` or returns 404. Every query that touches workspace data takes `workspaceId` explicitly. Never read user, workspace or role from the request body.
 - Invitations (D6) and a read-only member list. No removal, no leaving.
-- Frontend (**first UI work: do the Oil UI → choose → Impeccable critique/audit → `document` sequence of §11.3 here, so later pages inherit one design language**): register and login pages, app shell with the four areas (**Meetings, Tasks, Ask Meetings, Workspace**), workspace switcher, create workspace, invite dialog ("Create invite link", shows the link once, 48-hour expiry), invite list with Revoke, members list, accept-invite page (works when logged out: log in or register, then return to the link). (UI work follows §11.3.)
+- Frontend (**first UI work: do the Oil UI → choose → Impeccable critique/audit → `document` sequence of §11.3 here, so later pages inherit one design language**): register and login pages, a small API client that attaches the Bearer token, refreshes once on `TOKEN_EXPIRED`, and restores the session on page load via `/auth/refresh` (the token lives in a variable, not in browser storage; use the same client for uploads), app shell with the four areas (**Meetings, Tasks, Ask Meetings, Workspace**), workspace switcher, create workspace, invite dialog ("Create invite link", shows the link once, 48-hour expiry), invite list with Revoke, members list, accept-invite page (works when logged out: log in or register, then return to the link). (UI work follows §11.3.)
 
 **Done when:** two accounts share a workspace through an invite link, and a third account gets 404 for the workspace URL.
-**Tests:** *security:* passwords stored as hashes, cookie flags, a request with a foreign `Origin` is rejected, the invitation token is stored only as a hash. *authorization:* a non-member gets 404 on workspace routes; a member cannot rename the workspace or create invitations. *invitation rules:* an accepted, expired or revoked link is rejected; two simultaneous accepts of one link let exactly one succeed (`UPDATE … WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() RETURNING *`).
+**Tests:** *security:* passwords stored as hashes; JWT checks: a tampered token, an `alg: none` token, a token signed with another secret, an expired token and one with the wrong `iss` or `aud` are all rejected; the refresh token is stored only as a hash and the cookie has the HttpOnly, Secure, SameSite=Strict flags and the `/api/v1/auth` path; `refresh` with a foreign `Origin` is rejected; logout deletes the refresh token so `refresh` then fails; a password change deletes all refresh tokens; a token claiming a role or workspace is ignored (role always comes from the database); the invitation token is stored only as a hash. *authorization:* a non-member gets 404 on workspace routes; a member cannot rename the workspace or create invitations. *invitation rules:* an accepted, expired or revoked link is rejected; two simultaneous accepts of one link let exactly one succeed (`UPDATE … WHERE accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() RETURNING *`).
 
 ### Step 3 — Basic task manager (10–15 h)
 - Permission rules (§5.1) in `permissions.ts`, called from the task service.
@@ -296,7 +298,7 @@ Do this in two parts.
 
 ### Step 8 — Polish and deployment (8–12 h)
 - Loading, empty and error states; the "waking the server" message; check every page at desktop and phone widths (§11.3); run Impeccable `polish` and `harden` across the app; optional: Stageshow for README visuals.
-- Quick security pass with a checklist: cookies and Origin check on production, helmet headers, rate limits on, FastAPI key set, `/docs` off, request-size and rate limits on, key and transcript text absent from logs, R2 bucket still private and the token scoped, no secrets in the web bundle or logs, run `npm audit` and `pip-audit` once and fix the serious items.
+- Quick security pass with a checklist: `JWT_SECRET` long, random and different from every other key; refresh cookie flags and Origin check on production; no tokens in `localStorage`; helmet headers, rate limits on, FastAPI key set, `/docs` off, request-size and rate limits on, key and transcript text absent from logs, R2 bucket still private and the token scoped, no secrets in the web bundle or logs, run `npm audit` and `uvx pip-audit` once and fix the serious items.
 - Deploy: Render (Express serving the web build; FastAPI), Neon, R2; run migrations from your machine against Neon's direct connection first; set env vars (Appendix A).
 - README: what it is, architecture picture, local setup, env vars, how to run tests and the eval script (they use the same Neon database, D25), deployment steps, known limitations (§8).
 
@@ -338,6 +340,7 @@ These are my estimates, not measurements; plan with the upper end. If a step tak
 - Free Render services sleep after 15 idle minutes; the first request can take about a minute (Express, FastAPI and Neon can each cold-start).
 - The in-process worker handles one job at a time and a restart interrupts a running job (the user presses Retry).
 - Rate limits are in memory and reset on restart.
+- Logging out or changing a password does not instantly invalidate an access token (it lasts up to 15 minutes), and refresh tokens are not rotated (D26).
 - Development, tests and production share one Neon database, so a bad migration or test affects real data; there are no branches to fall back on.
 - Transcripts above the token limit (about 100,000 tokens by default, roughly several hours of speech) are rejected, not truncated.
 - A job interrupted by a deploy, crash or idle spin-down fails and needs a Retry; only one Express instance may run.
@@ -400,7 +403,7 @@ When an installer asks which agents to target, select **both Codex and Antigravi
 | Non-trivial change (more than one file, or any schema, auth or permission change) | Write a short plan first: files to touch, approach, risks. Wait for approval. |
 | Two valid approaches | Pick the simpler one; record the reason in `docs/decisions.md` in one line. |
 | A requirement is unclear | Check the plan. If still unclear, **ask**; don't guess in schema, permissions or security. |
-| Need a new dependency | Prefer what's already installed or the standard library; if you add one, say why, check it is maintained, and pin the version. |
+| Need a new dependency | Prefer what's already installed or the standard library; if you add one, say why, check it is maintained, and pin the version. Python dependencies go through `uv add` so `uv.lock` stays current; JavaScript ones through `pnpm add`. |
 | Tempted to add an abstraction | Wait for the second real use. Duplication is cheaper than the wrong abstraction. |
 | An invariant must always hold (tenant scoping, one owner, one task per action item) | Put it in the **database** (constraint or key). Policy and permissions live in Express in `permissions.ts`. |
 | External call (Gemini, R2, FastAPI) | Always a timeout, mapped errors, and a visible failure state; never an unbounded wait. |
@@ -414,10 +417,10 @@ When an installer asks which agents to target, select **both Codex and Antigravi
 **Hard guardrails (agents must never):**
 1. Read, print, log or commit `.env` files or any secret; put a secret in the web bundle.
 2. Run `drizzle-kit push`, edit a migration that has already run, or run destructive SQL (`DROP`, `TRUNCATE`, bulk `DELETE`) against the database (it is the only one and holds real data, D25). Schema changes go through `drizzle-kit generate` and a reviewed migration that **you** run.
-3. Weaken or bypass authentication, the tenant middleware, `workspaceId` scoping, Origin checks, or the AI service key "temporarily".
+3. Weaken or bypass authentication, the tenant middleware, `workspaceId` scoping, Origin checks, or the AI service key "temporarily"; store tokens in browser storage; or put roles, workspace IDs or permissions in JWT claims.
 4. Add anything from §1.3 (not in the first version) or change a permission rule, a schema invariant or a decision in §3 without asking.
 5. Log transcript text, questions or keys.
-6. Install packages, skills or MCP servers without telling you, or modify `AGENTS.md` or this plan on their own.
+6. Use `pip install` or create a `requirements.txt` (Python uses `uv`, D27); install packages, skills or MCP servers without telling you, or modify `AGENTS.md` or this plan on their own.
 7. Force-push, rewrite history, or work directly on `main`.
 
 **Stop and ask you** when: the change touches the schema, permissions, auth or invitation logic; a new dependency is significant; the plan and the code disagree; a security-relevant choice is unclear; or the task seems to need something from §1.3.
@@ -477,7 +480,9 @@ An agent's report must say **what it ran and saw** and **what it did not verify*
 | Variable | Purpose |
 |---|---|
 | `NODE_ENV`, `PORT` | Runtime |
-| `APP_BASE_URL` | Origin check and invitation links |
+| `APP_BASE_URL` | Origin check (refresh, logout) and invitation links |
+| `JWT_SECRET` | Signs access tokens (at least 32 random bytes; never reuse `AI_SERVICE_KEY`) |
+| `JWT_ACCESS_TTL_MINUTES`, `REFRESH_TTL_DAYS` | 15 and 30 |
 | `DATABASE_URL` | Neon pooled connection (same value locally and on Render) |
 | `DATABASE_URL_DIRECT` | Neon direct connection, for migrations |
 | `AI_SERVICE_URL`, `AI_SERVICE_KEY` | FastAPI address and shared key |
@@ -536,11 +541,14 @@ full plan; the step you are working on is in its "Build order". Keep it simple: 
 
 ## Layout and commands
 - `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI
-- Install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
+- JS install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
+- Python (`ai/`, always via uv, never pip): `uv sync` · `uv run fastapi dev` · `uv run pytest` · `uv run ruff check` · add deps with `uv add`; commit `uv.lock`
   (fill in the real commands in Step 1 and keep this list accurate)
 
 ## Non-negotiable rules
 - Authorization is enforced on the server. Permission rules live only in `api/src/permissions.ts`.
+- Auth is a short-lived JWT access token (identity only: `sub`, `iat`, `exp`, `iss`, `aud`) plus an HttpOnly refresh cookie (plan D3). Verify with the algorithm pinned.
+  Never put role or workspace in a token, never store tokens in localStorage/sessionStorage, never log tokens.
 - Every query on workspace data takes `workspaceId` explicitly. Never trust user, workspace or role from a request body.
   Non-members get 404.
 - Only Express touches the database and R2. FastAPI is a stateless AI service reached with the `X-AI-Key` header.

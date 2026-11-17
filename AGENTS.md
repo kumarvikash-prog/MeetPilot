@@ -6,11 +6,14 @@ full plan; the step you are working on is in its "Build order". Keep it simple: 
 
 ## Layout and commands
 - `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI
-- Install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
+- JS install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
+- Python (`ai/`, always via uv, never pip): `uv sync` · `uv run fastapi dev` · `uv run pytest` · `uv run ruff check` · add deps with `uv add`; commit `uv.lock`
   (fill in the real commands in Step 1 and keep this list accurate)
 
 ## Non-negotiable rules
 - Authorization is enforced on the server. Permission rules live only in `api/src/permissions.ts`.
+- Auth is a short-lived JWT access token (identity only: `sub`, `iat`, `exp`, `iss`, `aud`) plus an HttpOnly refresh cookie (plan D3). Verify with the algorithm pinned.
+  Never put role or workspace in a token, never store tokens in localStorage/sessionStorage, never log tokens.
 - Every query on workspace data takes `workspaceId` explicitly. Never trust user, workspace or role from a request body.
   Non-members get 404.
 - Only Express touches the database and R2. FastAPI is a stateless AI service reached with the `X-AI-Key` header.

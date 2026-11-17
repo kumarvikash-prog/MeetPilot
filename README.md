@@ -6,11 +6,12 @@ MeetPilot is an AI-powered meeting intelligence and task management platform. Me
 
 ```text
 Browser (React, served by Express — same origin)
-        │ HTTPS, session cookie
+        │ HTTPS · Authorization: Bearer <JWT>  (+ HttpOnly refresh cookie on /auth)
         ▼
 Express + TypeScript ──► Neon PostgreSQL + pgvector
-   │   (auth, workspaces, tasks,      (all application data)
-   │    uploads, job worker, SQL)
+   │   (auth with JWT + refresh cookie, (all application data)
+   │    workspaces, tasks, uploads, 
+   │    job worker, SQL)
    ├──► Cloudflare R2   (private bucket: original transcripts)
    │
    └──► FastAPI (AI only) ──► Gemini API
@@ -38,7 +39,7 @@ meetpilot/
 
 ### Prerequisites
 - Node.js (v20+ or v22+) & pnpm
-- Python 3.11+ or 3.12+
+- Python 3.11+ or 3.12+ & uv
 - Neon PostgreSQL database with `vector` extension
 - Cloudflare R2 bucket with S3-compatible API token
 - Google Gemini API key
@@ -56,12 +57,11 @@ cp .env.example .env
 # Fill in your database URL, Gemini key, and Cloudflare R2 credentials
 ```
 
-3. Set up the Python virtual environment for `ai/`:
+3. Set up the Python virtual environment and dependencies for `ai/` using `uv`:
 ```bash
 cd ai
-python3 -m venv venv
-source venv/bin/activate
-pip install -r requirements.txt
+uv sync
+# or: uv venv && uv pip install -r requirements.txt
 cd ..
 ```
 
