@@ -7,8 +7,7 @@ full plan; the step you are working on is in its "Build order". Keep it simple: 
 ## Layout and commands
 - `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI
 - JS install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
-- Python (`ai/`, always via uv, never pip): `uv sync` · `uv run fastapi dev` · `uv run pytest` · `uv run ruff check` · add deps with `uv add`; commit `uv.lock`
-  (fill in the real commands in Step 1 and keep this list accurate)
+- Python (`ai/`, always via uv, never pip): `uv sync` · Dev: `uv run uvicorn app.main:app --reload --port 8000` · Tests: `uv run pytest` · Lint: `uv run ruff check` · Format: `uv run ruff format --check` · add deps with `uv add`; commit `uv.lock`
 
 ## Non-negotiable rules
 - Authorization is enforced on the server. Permission rules live only in `api/src/permissions.ts`.

@@ -1,0 +1,49 @@
+import { z } from 'zod';
+import dotenv from 'dotenv';
+import { resolve } from 'path';
+
+dotenv.config({ path: resolve(__dirname, '../../.env') });
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(4000),
+
+  APP_BASE_URL: z.string().url({ message: 'APP_BASE_URL must be a valid URL' }),
+
+  // Required in Step 1 for Neon connectivity
+  DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
+  // Required for migrations; optional at runtime
+  DATABASE_URL_DIRECT: z.string().optional(),
+
+  // Required in Step 2 (auth); optional now so Step 1 starts cleanly without full .env
+  JWT_SECRET: z.string().min(32).optional(),
+  JWT_ACCESS_TTL_MINUTES: z.coerce.number().int().positive().default(15),
+  REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
+
+  // Required in Phase 7 integration check; optional until then
+  AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
+  AI_SERVICE_KEY: z.string().optional(),
+
+  // Required in Step 4 (R2 uploads); optional until then
+  R2_ACCOUNT_ID: z.string().optional(),
+  R2_ACCESS_KEY_ID: z.string().optional(),
+  R2_SECRET_ACCESS_KEY: z.string().optional(),
+  R2_BUCKET: z.string().optional(),
+
+  MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(5_242_880),
+  MAX_TRANSCRIPT_TOKENS: z.coerce.number().int().positive().default(100_000),
+});
+
+const result = schema.safeParse(process.env);
+
+if (!result.success) {
+  const lines = result.error.errors.map(
+    (e) => `  ${e.path.join('.')}: ${e.message}`,
+  );
+  // Never print the raw env value — only the variable name and what's wrong
+  console.error('Missing or invalid environment variables:\n' + lines.join('\n'));
+  process.exit(1);
+}
+
+export const config = result.data;
+export type Config = typeof config;

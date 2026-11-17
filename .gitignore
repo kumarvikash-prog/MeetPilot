@@ -9,7 +9,9 @@ __pycache__/
 *.pyc
 *.pyo
 *.pyd
+*.egg-info/
 .pytest_cache/
+.ruff_cache/
 .coverage
 htmlcov/
 
@@ -45,3 +47,9 @@ pnpm-debug.log*
 
 # Personal & scratch files
 Personal_docs/
+
+# Agent skills & local agent configuration
+.agents/skills/*
+!.agents/skills/.gitkeep
+skills-lock.json
+.codex/
