@@ -9,8 +9,8 @@ import {
   LogOut,
   Menu,
   X,
-  ChevronDown,
 } from 'lucide-react';
+import WorkspaceSwitcher from '../workspace/WorkspaceSwitcher';
 
 const navigationItems = [
   { name: 'Meetings', href: '/meetings', icon: FileText },
@@ -66,11 +66,9 @@ export default function AppLayout() {
                 </span>
               </NavLink>
 
-              {/* Workspace indicator pill */}
-              <div className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-slate-100 border border-slate-200/70 text-xs font-medium text-slate-700">
-                <Building2 className="w-3.5 h-3.5 text-slate-500" />
-                <span className="truncate max-w-[140px]">Workspace</span>
-                <ChevronDown className="w-3 h-3 text-slate-400" />
+              {/* Workspace Switcher */}
+              <div className="hidden sm:block">
+                <WorkspaceSwitcher />
               </div>
 
               {/* Desktop Nav Items */}
@@ -163,6 +161,10 @@ export default function AppLayout() {
                 <LogOut className="w-3.5 h-3.5" />
                 <span>Log out</span>
               </button>
+            </div>
+
+            <div className="pb-2 mb-2 border-b border-slate-100">
+              <WorkspaceSwitcher />
             </div>
 
             {navigationItems.map((item) => {

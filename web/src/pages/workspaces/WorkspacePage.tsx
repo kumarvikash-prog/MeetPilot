@@ -1,33 +1,176 @@
+import { useState, useEffect, useCallback, FormEvent } from 'react';
+import { useWorkspace } from '../../context/WorkspaceContext';
 import { useAuth } from '../../context/AuthContext';
-import { Building2, Users, UserPlus } from 'lucide-react';
+import { apiClient, ApiClientError } from '../../api/client';
+import { WorkspaceMember, InvitationMetadata } from '../../types/workspace';
+import CreateInviteModal from '../../components/workspace/CreateInviteModal';
+import {
+  Building2,
+  Users,
+  UserPlus,
+  Mail,
+  Loader2,
+  AlertCircle,
+  Edit2,
+  Check,
+  X,
+  Trash2,
+  Clock,
+  ShieldCheck,
+} from 'lucide-react';
 
 export default function WorkspacePage() {
+  const { currentWorkspace, renameWorkspace } = useWorkspace();
   const { user } = useAuth();
 
+  const [members, setMembers] = useState<WorkspaceMember[]>([]);
+  const [invitations, setInvitations] = useState<InvitationMetadata[]>([]);
+  const [isLoadingMembers, setIsLoadingMembers] = useState(false);
+  const [isLoadingInvitations, setIsLoadingInvitations] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Rename state
+  const [isRenaming, setIsRenaming] = useState(false);
+  const [renameValue, setRenameValue] = useState('');
+  const [isSavingRename, setIsSavingRename] = useState(false);
+  const [renameError, setRenameError] = useState<string | null>(null);
+
+  // Invite modal state
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [revokingId, setRevokingId] = useState<string | null>(null);
+
+  const isOwner = currentWorkspace?.role === 'owner';
+
+  const loadMembers = useCallback(async () => {
+    if (!currentWorkspace) return;
+    setIsLoadingMembers(true);
+    try {
+      const data = await apiClient.get<{ members: WorkspaceMember[] }>(
+        `/api/v1/workspaces/${currentWorkspace.id}/members`,
+      );
+      setMembers(data.members);
+    } catch (err: unknown) {
+      if (err instanceof ApiClientError) {
+        setError(err.message);
+      }
+    } finally {
+      setIsLoadingMembers(false);
+    }
+  }, [currentWorkspace]);
+
+  const loadInvitations = useCallback(async () => {
+    if (!currentWorkspace || !isOwner) return;
+    setIsLoadingInvitations(true);
+    try {
+      const data = await apiClient.get<{ invitations: InvitationMetadata[] }>(
+        `/api/v1/workspaces/${currentWorkspace.id}/invitations`,
+      );
+      setInvitations(data.invitations);
+    } catch {
+      // Members cannot view invitations
+    } finally {
+      setIsLoadingInvitations(false);
+    }
+  }, [currentWorkspace, isOwner]);
+
+  useEffect(() => {
+    loadMembers();
+    if (isOwner) {
+      loadInvitations();
+    }
+  }, [loadMembers, loadInvitations, isOwner]);
+
+  const handleStartRename = () => {
+    if (!currentWorkspace) return;
+    setRenameValue(currentWorkspace.name);
+    setRenameError(null);
+    setIsRenaming(true);
+  };
+
+  const handleSaveRename = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!currentWorkspace) return;
+    const trimmed = renameValue.trim();
+    if (!trimmed) {
+      setRenameError('Workspace name cannot be empty');
+      return;
+    }
+
+    setIsSavingRename(true);
+    setRenameError(null);
+    try {
+      await renameWorkspace(currentWorkspace.id, trimmed);
+      setIsRenaming(false);
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setRenameError(err.message);
+      } else {
+        setRenameError('Failed to rename workspace');
+      }
+    } finally {
+      setIsSavingRename(false);
+    }
+  };
+
+  const handleRevokeInvitation = async (id: string) => {
+    if (!currentWorkspace) return;
+    setRevokingId(id);
+    try {
+      await apiClient.delete(`/api/v1/workspaces/${currentWorkspace.id}/invitations/${id}`);
+      await loadInvitations();
+    } catch (err) {
+      if (err instanceof ApiClientError) {
+        setError(err.message);
+      }
+    } finally {
+      setRevokingId(null);
+    }
+  };
+
+  if (!currentWorkspace) {
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-8 text-center max-w-xl mx-auto mt-8">
+        <Building2 className="w-8 h-8 text-slate-400 mx-auto" />
+        <h3 className="mt-2 text-sm font-semibold text-slate-900">No workspace selected</h3>
+        <p className="mt-1 text-xs text-slate-500">
+          Select or create a workspace using the workspace switcher above.
+        </p>
+      </div>
+    );
+  }
+
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto pb-12">
       {/* Header */}
       <div className="border-b border-slate-200 pb-4">
         <h1 className="text-xl font-bold tracking-tight text-slate-900">Workspace Settings</h1>
         <p className="text-xs text-slate-500 mt-1">
-          Manage workspace members, invite links, and general settings.
+          Manage workspace members, invitations, and workspace profile.
         </p>
       </div>
 
-      {/* Workspace Details Card */}
+      {error && (
+        <div className="rounded border border-rose-200 bg-rose-50 p-3 flex items-start gap-2.5 text-xs text-rose-800">
+          <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {/* 1. Workspace Details Card */}
       <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded bg-indigo-50 text-indigo-600">
-              <Building2 className="w-4 h-4" />
+            <div className="w-6 h-6 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Building2 className="w-3.5 h-3.5" />
             </div>
-            <div>
-              <h2 className="text-sm font-semibold text-slate-900">Workspace Profile</h2>
-              <p className="text-[11px] text-slate-500">Your primary team workspace</p>
-            </div>
+            <h2 className="text-xs font-semibold text-slate-900">Workspace Profile</h2>
           </div>
-          <span className="inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium bg-emerald-100 text-emerald-800">
-            Active
+          <span
+            className={`inline-flex items-center px-2 py-0.5 rounded text-[11px] font-medium ${
+              isOwner ? 'bg-indigo-100 text-indigo-800' : 'bg-slate-100 text-slate-700'
+            }`}
+          >
+            {isOwner ? 'Owner' : 'Member'}
           </span>
         </div>
 
@@ -35,59 +178,266 @@ export default function WorkspacePage() {
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <span className="block text-xs font-medium text-slate-500">Workspace Name</span>
-              <span className="block text-sm font-medium text-slate-900 mt-0.5">Primary Workspace</span>
+              {!isRenaming ? (
+                <div className="flex items-center gap-2 mt-1">
+                  <span className="text-sm font-semibold text-slate-900">{currentWorkspace.name}</span>
+                  {isOwner && (
+                    <button
+                      type="button"
+                      onClick={handleStartRename}
+                      className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                      aria-label="Rename workspace"
+                    >
+                      <Edit2 className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <form onSubmit={handleSaveRename} className="mt-1 space-y-2">
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="text"
+                      required
+                      autoFocus
+                      value={renameValue}
+                      onChange={(e) => setRenameValue(e.target.value)}
+                      disabled={isSavingRename}
+                      className="block w-full max-w-xs rounded border border-slate-300 px-2.5 py-1 text-xs text-slate-900 focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
+                    />
+                    <button
+                      type="submit"
+                      disabled={isSavingRename || !renameValue.trim()}
+                      className="p-1 rounded bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50"
+                      aria-label="Save"
+                    >
+                      {isSavingRename ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setIsRenaming(false)}
+                      disabled={isSavingRename}
+                      className="p-1 rounded text-slate-400 hover:text-slate-600 hover:bg-slate-100"
+                      aria-label="Cancel"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                  {renameError && <p className="text-[11px] text-rose-600">{renameError}</p>}
+                </form>
+              )}
             </div>
+
             <div>
-              <span className="block text-xs font-medium text-slate-500">Your Role</span>
-              <span className="block text-sm font-medium text-slate-900 mt-0.5">Owner</span>
+              <span className="block text-xs font-medium text-slate-500">Created On</span>
+              <span className="block text-xs text-slate-700 mt-1">
+                {new Date(currentWorkspace.createdAt).toLocaleDateString(undefined, {
+                  year: 'numeric',
+                  month: 'short',
+                  day: 'numeric',
+                })}
+              </span>
             </div>
           </div>
         </div>
       </div>
 
-      {/* Member Directory Card */}
+      {/* 2. Member Directory Card */}
       <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
+        <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="p-2 rounded bg-indigo-50 text-indigo-600">
-              <Users className="w-4 h-4" />
+            <div className="w-6 h-6 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center">
+              <Users className="w-3.5 h-3.5" />
             </div>
             <div>
-              <h2 className="text-sm font-semibold text-slate-900">Members</h2>
-              <p className="text-[11px] text-slate-500">Colleagues collaborating in this workspace</p>
+              <h2 className="text-xs font-semibold text-slate-900">Members</h2>
+              <span className="text-[11px] text-slate-500">{members.length} team member(s)</span>
             </div>
           </div>
-          <button
-            type="button"
-            className="inline-flex items-center gap-1.5 rounded-md border border-slate-300 bg-white px-2.5 py-1.5 text-xs font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-          >
-            <UserPlus className="w-3.5 h-3.5 text-slate-500" />
-            <span>Invite Member</span>
-          </button>
+
+          {isOwner && (
+            <button
+              type="button"
+              onClick={() => setIsInviteModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-2.5 py-1.5 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors"
+            >
+              <UserPlus className="w-3.5 h-3.5" />
+              <span>Create invite link</span>
+            </button>
+          )}
         </div>
 
-        <div className="divide-y divide-slate-100">
-          <div className="px-5 py-3.5 flex items-center justify-between">
-            <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-full bg-indigo-100 text-indigo-700 flex items-center justify-center font-semibold text-xs">
-                {user?.displayName ? user.displayName.slice(0, 2).toUpperCase() : 'ME'}
+        {isLoadingMembers ? (
+          <div className="p-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+            <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+            <span>Loading members...</span>
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {members.map((m) => {
+              const isCurrentUser = m.id === user?.id;
+              const initials = (m.displayName || m.email).slice(0, 2).toUpperCase();
+
+              return (
+                <div key={m.id} className="px-5 py-3 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-7 h-7 rounded-full bg-slate-100 border border-slate-200 text-slate-700 font-semibold text-[11px] flex items-center justify-center">
+                      {initials}
+                    </div>
+                    <div>
+                      <div className="flex items-center gap-1.5">
+                        <span className="text-xs font-medium text-slate-900">
+                          {m.displayName || 'User'}
+                        </span>
+                        {isCurrentUser && (
+                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">
+                            You
+                          </span>
+                        )}
+                      </div>
+                      <div className="flex items-center gap-1 text-[11px] text-slate-500">
+                        <Mail className="w-3 h-3 text-slate-400" />
+                        <span>{m.email}</span>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-3">
+                    <span
+                      className={`text-[11px] font-medium px-2 py-0.5 rounded ${
+                        m.role === 'owner'
+                          ? 'bg-indigo-50 text-indigo-700 border border-indigo-200/60'
+                          : 'bg-slate-100 text-slate-600'
+                      }`}
+                    >
+                      {m.role === 'owner' ? 'Owner' : 'Member'}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* 3. Invitation Management Card (Owner Only) */}
+      {isOwner && (
+        <div className="rounded-lg border border-slate-200 bg-white shadow-sm overflow-hidden">
+          <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="w-6 h-6 rounded bg-amber-50 text-amber-600 flex items-center justify-center">
+                <ShieldCheck className="w-3.5 h-3.5" />
               </div>
               <div>
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-medium text-slate-900">
-                    {user?.displayName || 'User'}
-                  </span>
-                  <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">
-                    You
-                  </span>
-                </div>
-                <span className="text-[11px] text-slate-500">{user?.email}</span>
+                <h2 className="text-xs font-semibold text-slate-900">Invitation Links</h2>
+                <span className="text-[11px] text-slate-500">48-hour single-use bearer invitations</span>
               </div>
             </div>
-            <span className="text-xs font-medium text-slate-600">Owner</span>
+            <button
+              type="button"
+              onClick={() => setIsInviteModalOpen(true)}
+              className="text-xs font-medium text-indigo-600 hover:text-indigo-700"
+            >
+              + New Invite
+            </button>
           </div>
+
+          {isLoadingInvitations ? (
+            <div className="p-8 text-center text-xs text-slate-400 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+              <span>Loading invitations...</span>
+            </div>
+          ) : invitations.length === 0 ? (
+            <div className="p-6 text-center text-xs text-slate-500">
+              No invitation links generated yet. Click &quot;Create invite link&quot; to invite a colleague.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 border-b border-slate-100 font-medium">
+                  <tr>
+                    <th className="px-5 py-2.5">Created</th>
+                    <th className="px-5 py-2.5">Expires</th>
+                    <th className="px-5 py-2.5">Status</th>
+                    <th className="px-5 py-2.5 text-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 text-slate-700">
+                  {invitations.map((inv) => {
+                    let statusLabel = 'Pending';
+                    let statusColor = 'bg-amber-100 text-amber-800';
+
+                    if (inv.isAccepted) {
+                      statusLabel = 'Accepted';
+                      statusColor = 'bg-emerald-100 text-emerald-800';
+                    } else if (inv.isRevoked) {
+                      statusLabel = 'Revoked';
+                      statusColor = 'bg-rose-100 text-rose-800';
+                    } else if (inv.isExpired) {
+                      statusLabel = 'Expired';
+                      statusColor = 'bg-slate-100 text-slate-600';
+                    }
+
+                    const canRevoke = !inv.isAccepted && !inv.isRevoked && !inv.isExpired;
+
+                    return (
+                      <tr key={inv.id} className="hover:bg-slate-50/50 transition-colors">
+                        <td className="px-5 py-3 text-slate-600">
+                          {new Date(inv.createdAt).toLocaleString(undefined, {
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                          })}
+                        </td>
+                        <td className="px-5 py-3 text-slate-500">
+                          <span className="flex items-center gap-1">
+                            <Clock className="w-3 h-3 text-slate-400" />
+                            {new Date(inv.expiresAt).toLocaleString(undefined, {
+                              month: 'short',
+                              day: 'numeric',
+                              hour: '2-digit',
+                              minute: '2-digit',
+                            })}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3">
+                          <span className={`inline-flex px-2 py-0.5 rounded text-[10px] font-medium ${statusColor}`}>
+                            {statusLabel}
+                          </span>
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          {canRevoke && (
+                            <button
+                              type="button"
+                              onClick={() => handleRevokeInvitation(inv.id)}
+                              disabled={revokingId === inv.id}
+                              className="inline-flex items-center gap-1 text-[11px] text-rose-600 hover:text-rose-700 font-medium px-2 py-1 rounded hover:bg-rose-50 disabled:opacity-50"
+                            >
+                              {revokingId === inv.id ? (
+                                <Loader2 className="w-3 h-3 animate-spin" />
+                              ) : (
+                                <Trash2 className="w-3 h-3" />
+                              )}
+                              <span>Revoke</span>
+                            </button>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
-      </div>
+      )}
+
+      {/* Invite Modal */}
+      <CreateInviteModal
+        isOpen={isInviteModalOpen}
+        onClose={() => setIsInviteModalOpen(false)}
+        onInviteCreated={loadInvitations}
+      />
     </div>
   );
 }

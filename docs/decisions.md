@@ -29,3 +29,4 @@ One line per non-obvious decision an agent or developer makes ("Chose X over Y b
 - D25: Single Neon database without branching used across dev, tests, and production, with test data isolated via test-prefixed IDs.
 - D26: Consequences of JWT auth: unrevocable access tokens until 15m expiry, non-rotated refresh tokens, Origin check on refresh/logout for CSRF, and Express->FastAPI link stays a shared key.
 - D27: Python tooling uses uv exclusively (pyproject.toml, uv.lock, .python-version pinned to 3.12); no pip install, requirements.txt, or manual venv.
+- D28: Active workspace selection in the frontend persists solely the selected workspace UUID in localStorage, defaulting to the first joined workspace, and never persists tokens or auth credentials.

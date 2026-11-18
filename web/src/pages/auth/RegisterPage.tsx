@@ -1,11 +1,12 @@
 import { useState, FormEvent } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiClientError } from '../../api/client';
 import { AlertCircle, Loader2 } from 'lucide-react';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { register } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
@@ -13,6 +14,8 @@ export default function RegisterPage() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/meetings';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -37,7 +40,7 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register({ displayName: trimmedName, email: trimmedEmail, password });
-      navigate('/meetings', { replace: true });
+      navigate(from, { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 409 || err.code === 'EMAIL_ALREADY_EXISTS') {
@@ -167,7 +170,7 @@ export default function RegisterPage() {
           <div className="mt-5 border-t border-slate-200 pt-4 text-center">
             <p className="text-xs text-slate-600">
               Already have an account?{' '}
-              <Link to="/login" className="font-medium text-indigo-600 hover:text-indigo-500">
+              <Link to="/login" state={location.state} className="font-medium text-indigo-600 hover:text-indigo-500">
                 Sign in
               </Link>
             </p>

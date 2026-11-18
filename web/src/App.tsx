@@ -1,8 +1,10 @@
 import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { WorkspaceProvider } from './context/WorkspaceContext';
 import AppLayout from './components/layout/AppLayout';
 import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
+import AcceptInvitePage from './pages/auth/AcceptInvitePage';
 import MeetingsPage from './pages/meetings/MeetingsPage';
 import TasksPage from './pages/tasks/TasksPage';
 import AskPage from './pages/ask/AskPage';
@@ -58,27 +60,32 @@ function PublicRoute() {
 export default function App() {
   return (
     <AuthProvider>
-      <Routes>
-        {/* Public Auth Routes */}
-        <Route element={<PublicRoute />}>
-          <Route path="/login" element={<LoginPage />} />
-          <Route path="/register" element={<RegisterPage />} />
-        </Route>
-
-        {/* Authenticated Workspace Routes */}
-        <Route element={<ProtectedRoute />}>
-          <Route element={<AppLayout />}>
-            <Route path="/meetings" element={<MeetingsPage />} />
-            <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/ask" element={<AskPage />} />
-            <Route path="/workspace" element={<WorkspacePage />} />
-            <Route path="/" element={<Navigate to="/meetings" replace />} />
+      <WorkspaceProvider>
+        <Routes>
+          {/* Public Auth Routes */}
+          <Route element={<PublicRoute />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
           </Route>
-        </Route>
 
-        {/* Fallback */}
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+          {/* Invitation Acceptance Route (accessible both unauthenticated & authenticated) */}
+          <Route path="/invite/:token" element={<AcceptInvitePage />} />
+
+          {/* Authenticated Workspace Routes */}
+          <Route element={<ProtectedRoute />}>
+            <Route element={<AppLayout />}>
+              <Route path="/meetings" element={<MeetingsPage />} />
+              <Route path="/tasks" element={<TasksPage />} />
+              <Route path="/ask" element={<AskPage />} />
+              <Route path="/workspace" element={<WorkspacePage />} />
+              <Route path="/" element={<Navigate to="/meetings" replace />} />
+            </Route>
+          </Route>
+
+          {/* Fallback */}
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </WorkspaceProvider>
     </AuthProvider>
   );
 }
