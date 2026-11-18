@@ -1,12 +1,15 @@
-import { useEffect, useState } from 'react';
-import { useParams, useNavigate, Link, useLocation } from 'react-router-dom';
+import { useEffect, useState, useRef } from 'react';
+import { useParams, useSearchParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { useWorkspace } from '../../context/WorkspaceContext';
 import { apiClient, ApiClientError } from '../../api/client';
 import { Building2, Check, AlertCircle, Loader2, ArrowRight } from 'lucide-react';
 
 export default function AcceptInvitePage() {
-  const { token } = useParams<{ token: string }>();
+  const { token: routeToken } = useParams<{ token: string }>();
+  const [searchParams] = useSearchParams();
+  const token = routeToken || searchParams.get('token') || '';
+
   const navigate = useNavigate();
   const location = useLocation();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -15,13 +18,18 @@ export default function AcceptInvitePage() {
   const [isAccepting, setIsAccepting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [successWorkspace, setSuccessWorkspace] = useState<{ id: string; name: string } | null>(null);
+  const hasAttemptedRef = useRef(false);
 
   useEffect(() => {
-    if (authLoading || !token) return;
+    if (authLoading) return;
 
-    if (isAuthenticated) {
-      // User is logged in: automatically accept invitation
-      let isMounted = true;
+    if (!token) {
+      setError('No invitation token was provided in the link. Please check the URL.');
+      return;
+    }
+
+    if (isAuthenticated && !hasAttemptedRef.current) {
+      hasAttemptedRef.current = true;
       setIsAccepting(true);
       setError(null);
 
@@ -30,30 +38,24 @@ export default function AcceptInvitePage() {
           token,
         })
         .then(async (data) => {
-          if (!isMounted) return;
           setSuccessWorkspace(data.workspace);
           await refreshWorkspaces();
           selectWorkspace(data.workspace.id);
-          // Brief success message, then redirect to meetings
+          // Cleanly replace URL to meetings, clearing the raw token from browser history
           setTimeout(() => {
             navigate('/meetings', { replace: true });
           }, 1500);
         })
         .catch((err: unknown) => {
-          if (!isMounted) return;
           if (err instanceof ApiClientError) {
             setError(err.message);
           } else {
-            setError('Failed to accept invitation. Please try again.');
+            setError('Failed to accept invitation. Please try again or request a new link.');
           }
         })
         .finally(() => {
-          if (isMounted) setIsAccepting(false);
+          setIsAccepting(false);
         });
-
-      return () => {
-        isMounted = false;
-      };
     }
   }, [isAuthenticated, authLoading, token, navigate, refreshWorkspaces, selectWorkspace]);
 
@@ -65,7 +67,34 @@ export default function AcceptInvitePage() {
     );
   }
 
-  // Case 1: Unauthenticated user — prompt login or registration, preserving location
+  // Case 1: Missing token
+  if (!token) {
+    return (
+      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
+        <div className="sm:mx-auto sm:w-full sm:max-w-md">
+          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg text-center space-y-4">
+            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
+              <AlertCircle className="w-5 h-5" />
+            </div>
+            <div>
+              <h3 className="text-sm font-semibold text-slate-900">Invalid Invitation Link</h3>
+              <p className="mt-1 text-xs text-slate-500">
+                No invitation token was detected in this link. Please request a new invite link from your workspace owner.
+              </p>
+            </div>
+            <Link
+              to="/login"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
+            >
+              <span>Go to Sign In</span>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // Case 2: Unauthenticated user — prompt login or registration, preserving location & token in state
   if (!isAuthenticated) {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
@@ -80,7 +109,7 @@ export default function AcceptInvitePage() {
             Workspace Invitation
           </h2>
           <p className="mt-1 text-xs text-slate-500">
-            You've been invited to join a MeetPilot workspace.
+            You&apos;ve been invited to join a MeetPilot workspace.
           </p>
         </div>
 
@@ -98,7 +127,7 @@ export default function AcceptInvitePage() {
               <Link
                 to="/login"
                 state={{ from: location }}
-                className="w-full flex items-center justify-center gap-2 rounded-md bg-indigo-600 py-2 px-4 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                className="w-full flex items-center justify-center gap-2 rounded-md bg-indigo-600 py-2.5 px-4 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
               >
                 <span>Sign in to accept</span>
                 <ArrowRight className="w-3.5 h-3.5" />
@@ -106,7 +135,7 @@ export default function AcceptInvitePage() {
               <Link
                 to="/register"
                 state={{ from: location }}
-                className="w-full flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white py-2 px-4 text-xs font-medium text-slate-700 hover:bg-slate-50 transition-colors"
+                className="w-full flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white py-2.5 px-4 text-xs font-medium text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
               >
                 <span>Create an account</span>
               </Link>
@@ -117,7 +146,7 @@ export default function AcceptInvitePage() {
     );
   }
 
-  // Case 2: Authenticated user processing acceptance
+  // Case 3: Authenticated user processing acceptance
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
@@ -153,7 +182,7 @@ export default function AcceptInvitePage() {
               </div>
               <Link
                 to="/meetings"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
               >
                 <span>Go to Workspace</span>
               </Link>

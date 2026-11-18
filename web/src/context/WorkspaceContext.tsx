@@ -26,13 +26,18 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
       const data = await apiClient.get<{ workspaces: Workspace[] }>('/api/v1/workspaces');
       setWorkspaces(data.workspaces);
 
-      // Auto-select first workspace if none selected or if current is no longer valid
+      // Auto-select workspace: prefer saved workspace ID, fallback to first
       setCurrentWorkspace((prev) => {
-        if (!prev) {
-          return data.workspaces[0] || null;
+        const savedId = typeof window !== 'undefined' ? localStorage.getItem('meetpilot_active_workspace_id') : null;
+        if (savedId) {
+          const savedWs = data.workspaces.find((w) => w.id === savedId);
+          if (savedWs) return savedWs;
         }
-        const stillExists = data.workspaces.find((w) => w.id === prev.id);
-        return stillExists || data.workspaces[0] || null;
+        if (prev) {
+          const stillExists = data.workspaces.find((w) => w.id === prev.id);
+          if (stillExists) return stillExists;
+        }
+        return data.workspaces[0] || null;
       });
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Failed to load workspaces');
@@ -49,6 +54,9 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
     const ws = workspaces.find((w) => w.id === workspaceId);
     if (ws) {
       setCurrentWorkspace(ws);
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('meetpilot_active_workspace_id', workspaceId);
+      }
     }
   };
 
@@ -57,6 +65,9 @@ export const WorkspaceProvider = ({ children }: { children: ReactNode }) => {
     const newWs = data.workspace;
     setWorkspaces((prev) => [newWs, ...prev]);
     setCurrentWorkspace(newWs);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('meetpilot_active_workspace_id', newWs.id);
+    }
     return newWs;
   };
 

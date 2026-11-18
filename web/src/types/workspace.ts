@@ -22,6 +22,11 @@ export interface InvitationMetadata {
   acceptedAt: string | null;
   revokedAt: string | null;
   createdAt: string;
+  invitedBy?: {
+    id: string;
+    email: string;
+    displayName: string;
+  };
   isAccepted: boolean;
   isRevoked: boolean;
   isExpired: boolean;

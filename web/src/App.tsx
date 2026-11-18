@@ -68,8 +68,9 @@ export default function App() {
             <Route path="/register" element={<RegisterPage />} />
           </Route>
 
-          {/* Invitation Acceptance Route (accessible both unauthenticated & authenticated) */}
+          {/* Invitation Acceptance Routes (accessible both unauthenticated & authenticated) */}
           <Route path="/invite/:token" element={<AcceptInvitePage />} />
+          <Route path="/invitations/accept" element={<AcceptInvitePage />} />
 
           {/* Authenticated Workspace Routes */}
           <Route element={<ProtectedRoute />}>

@@ -130,8 +130,8 @@ export default function CreateInviteModal({ isOpen, onClose, onInviteCreated }: 
                   <Check className="w-4 h-4 text-emerald-600" />
                   <span>Invitation link created!</span>
                 </div>
-                <p className="mt-1 text-[11px] text-emerald-700">
-                  Share this link with your team member. It can only be used once.
+                <p className="mt-1 text-[11px] text-emerald-700 leading-relaxed">
+                  Share this link privately with your colleague. It grants Member access to this workspace, expires in 48 hours, and can only be used once.
                 </p>
               </div>
 
@@ -149,7 +149,7 @@ export default function CreateInviteModal({ isOpen, onClose, onInviteCreated }: 
                   <button
                     type="button"
                     onClick={handleCopy}
-                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 text-xs font-medium text-slate-700 shadow-sm transition-colors shrink-0"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded border border-slate-300 bg-white hover:bg-slate-50 active:scale-[0.98] text-xs font-medium text-slate-700 shadow-sm transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 shrink-0"
                   >
                     {copied ? (
                       <>
