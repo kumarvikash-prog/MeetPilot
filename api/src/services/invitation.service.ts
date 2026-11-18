@@ -1,0 +1,209 @@
+import crypto from 'node:crypto';
+import { eq, and, isNull, gt, desc } from 'drizzle-orm';
+import { db, workspaceInvitations, workspaceMemberships, workspaces } from '../db/index.js';
+import { config } from '../config.js';
+import { NotFoundError, ValidationError } from '../utils/errors.js';
+
+export interface CreatedInvitation {
+  id: string;
+  invitationUrl: string;
+  expiresAt: Date;
+}
+
+export interface InvitationMetadata {
+  id: string;
+  expiresAt: Date;
+  acceptedAt: Date | null;
+  revokedAt: Date | null;
+  createdAt: Date;
+  isAccepted: boolean;
+  isRevoked: boolean;
+  isExpired: boolean;
+}
+
+export interface AcceptedInvitationResult {
+  workspace: {
+    id: string;
+    name: string;
+    role: 'member';
+  };
+}
+
+export class InvitationService {
+  static hashToken(rawToken: string): string {
+    return crypto.createHash('sha256').update(rawToken).digest('hex');
+  }
+
+  static async createInvitation(
+    workspaceId: string,
+    invitedByUserId: string,
+  ): Promise<CreatedInvitation> {
+    const rawToken = crypto.randomBytes(32).toString('hex');
+    const tokenHash = this.hashToken(rawToken);
+    // 48 hours validity per Decision D6
+    const expiresAt = new Date(Date.now() + 48 * 60 * 60 * 1000);
+
+    const [invitation] = await db
+      .insert(workspaceInvitations)
+      .values({
+        workspaceId,
+        tokenHash,
+        invitedByUserId,
+        expiresAt,
+      })
+      .returning({
+        id: workspaceInvitations.id,
+        expiresAt: workspaceInvitations.expiresAt,
+      });
+
+    const invitationUrl = `${config.APP_BASE_URL}/invite/${rawToken}`;
+
+    return {
+      id: invitation.id,
+      invitationUrl,
+      expiresAt: invitation.expiresAt,
+    };
+  }
+
+  static async listInvitations(workspaceId: string): Promise<InvitationMetadata[]> {
+    const rows = await db
+      .select({
+        id: workspaceInvitations.id,
+        expiresAt: workspaceInvitations.expiresAt,
+        acceptedAt: workspaceInvitations.acceptedAt,
+        revokedAt: workspaceInvitations.revokedAt,
+        createdAt: workspaceInvitations.createdAt,
+      })
+      .from(workspaceInvitations)
+      .where(eq(workspaceInvitations.workspaceId, workspaceId))
+      .orderBy(desc(workspaceInvitations.createdAt));
+
+    const now = new Date();
+    return rows.map((r) => ({
+      ...r,
+      isAccepted: !!r.acceptedAt,
+      isRevoked: !!r.revokedAt,
+      isExpired: r.expiresAt <= now,
+    }));
+  }
+
+  static async revokeInvitation(workspaceId: string, invitationId: string): Promise<void> {
+    const [revoked] = await db
+      .update(workspaceInvitations)
+      .set({
+        revokedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(workspaceInvitations.id, invitationId),
+          eq(workspaceInvitations.workspaceId, workspaceId),
+          isNull(workspaceInvitations.revokedAt),
+          isNull(workspaceInvitations.acceptedAt),
+        ),
+      )
+      .returning({ id: workspaceInvitations.id });
+
+    if (!revoked) {
+      const [existing] = await db
+        .select()
+        .from(workspaceInvitations)
+        .where(
+          and(
+            eq(workspaceInvitations.id, invitationId),
+            eq(workspaceInvitations.workspaceId, workspaceId),
+          ),
+        )
+        .limit(1);
+
+      if (!existing) {
+        throw new NotFoundError('Invitation not found');
+      }
+      if (existing.acceptedAt) {
+        throw new ValidationError('Cannot revoke an already accepted invitation');
+      }
+      // If already revoked, idempotent success
+    }
+  }
+
+  static async acceptInvitation(userId: string, rawToken: string): Promise<AcceptedInvitationResult> {
+    const tokenHash = this.hashToken(rawToken);
+    const now = new Date();
+
+    return await db.transaction(async (tx) => {
+      // Atomic conditional update guarantees single-use across concurrent requests
+      const [claimed] = await tx
+        .update(workspaceInvitations)
+        .set({
+          acceptedAt: now,
+          acceptedByUserId: userId,
+        })
+        .where(
+          and(
+            eq(workspaceInvitations.tokenHash, tokenHash),
+            isNull(workspaceInvitations.acceptedAt),
+            isNull(workspaceInvitations.revokedAt),
+            gt(workspaceInvitations.expiresAt, now),
+          ),
+        )
+        .returning();
+
+      if (claimed) {
+        // Add user as member if not already present
+        const [existingMember] = await tx
+          .select({ id: workspaceMemberships.id })
+          .from(workspaceMemberships)
+          .where(
+            and(
+              eq(workspaceMemberships.workspaceId, claimed.workspaceId),
+              eq(workspaceMemberships.userId, userId),
+            ),
+          )
+          .limit(1);
+
+        if (!existingMember) {
+          await tx.insert(workspaceMemberships).values({
+            workspaceId: claimed.workspaceId,
+            userId,
+            role: 'member',
+          });
+        }
+
+        const [workspace] = await tx
+          .select({ id: workspaces.id, name: workspaces.name })
+          .from(workspaces)
+          .where(eq(workspaces.id, claimed.workspaceId))
+          .limit(1);
+
+        return {
+          workspace: {
+            id: workspace.id,
+            name: workspace.name,
+            role: 'member',
+          },
+        };
+      }
+
+      // If claim returned 0 rows, determine specific failure reason
+      const [inv] = await tx
+        .select()
+        .from(workspaceInvitations)
+        .where(eq(workspaceInvitations.tokenHash, tokenHash))
+        .limit(1);
+
+      if (!inv) {
+        throw new NotFoundError('Invalid invitation link');
+      }
+      if (inv.revokedAt) {
+        throw new ValidationError('This invitation has been revoked');
+      }
+      if (inv.acceptedAt) {
+        throw new ValidationError('This invitation has already been accepted');
+      }
+      if (inv.expiresAt <= now) {
+        throw new ValidationError('This invitation has expired');
+      }
+
+      throw new ValidationError('Invitation could not be accepted');
+    });
+  }
+}

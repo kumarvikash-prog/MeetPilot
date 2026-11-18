@@ -6,6 +6,7 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { authRouter } from './routes/auth.routes.js';
+import { workspaceRouter, invitationRouter } from './routes/workspace.routes.js';
 import { AppError, formatErrorResponse } from './utils/errors.js';
 
 const app = express();
@@ -30,6 +31,10 @@ app.get('/api/health', (_req, res) => {
 
 // Authentication routes (Step 2, Order 1)
 app.use('/api/v1/auth', authRouter);
+
+// Workspace & Invitation routes (Step 2, Order 3)
+app.use('/api/v1/workspaces', workspaceRouter);
+app.use('/api/v1/invitations', invitationRouter);
 
 // Standardized error handler
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
