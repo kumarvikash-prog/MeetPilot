@@ -1,27 +1,84 @@
-import { Routes, Route, Navigate } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, Outlet } from 'react-router-dom';
+import { AuthProvider, useAuth } from './context/AuthContext';
+import AppLayout from './components/layout/AppLayout';
+import LoginPage from './pages/auth/LoginPage';
+import RegisterPage from './pages/auth/RegisterPage';
+import MeetingsPage from './pages/meetings/MeetingsPage';
+import TasksPage from './pages/tasks/TasksPage';
+import AskPage from './pages/ask/AskPage';
+import WorkspacePage from './pages/workspaces/WorkspacePage';
+import { Loader2 } from 'lucide-react';
+
+function LoadingScreen() {
+  return (
+    <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
+      <div className="flex items-center gap-2 mb-3">
+        <div className="w-7 h-7 rounded bg-indigo-600 flex items-center justify-center text-white font-bold text-xs tracking-tight">
+          MP
+        </div>
+        <span className="text-base font-bold tracking-tight text-slate-900">MeetPilot</span>
+      </div>
+      <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
+        <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
+        <span>Restoring session...</span>
+      </div>
+    </div>
+  );
+}
+
+function ProtectedRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
+  const location = useLocation();
+
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+
+  if (!isAuthenticated) {
+    return <Navigate to="/login" state={{ from: location }} replace />;
+  }
+
+  return <Outlet />;
+}
+
+function PublicRoute() {
+  const { isAuthenticated, isLoading } = useAuth();
+
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+
+  if (isAuthenticated) {
+    return <Navigate to="/meetings" replace />;
+  }
+
+  return <Outlet />;
+}
 
 export default function App() {
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col">
-      <header className="border-b border-slate-200 bg-white px-6 py-4 flex items-center justify-between">
-        <h1 className="text-xl font-bold tracking-tight text-indigo-600">MeetPilot</h1>
-      </header>
-      <main className="flex-1 p-6">
-        <Routes>
-          <Route
-            path="/"
-            element={
-              <div className="max-w-xl mx-auto mt-12 bg-white p-6 rounded-lg border border-slate-200 shadow-sm text-center">
-                <h2 className="text-lg font-semibold text-slate-800">Welcome to MeetPilot</h2>
-                <p className="text-slate-500 text-sm mt-2">
-                  AI-powered meeting transcript intelligence and action tracking.
-                </p>
-              </div>
-            }
-          />
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </main>
-    </div>
+    <AuthProvider>
+      <Routes>
+        {/* Public Auth Routes */}
+        <Route element={<PublicRoute />}>
+          <Route path="/login" element={<LoginPage />} />
+          <Route path="/register" element={<RegisterPage />} />
+        </Route>
+
+        {/* Authenticated Workspace Routes */}
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
+            <Route path="/meetings" element={<MeetingsPage />} />
+            <Route path="/tasks" element={<TasksPage />} />
+            <Route path="/ask" element={<AskPage />} />
+            <Route path="/workspace" element={<WorkspacePage />} />
+            <Route path="/" element={<Navigate to="/meetings" replace />} />
+          </Route>
+        </Route>
+
+        {/* Fallback */}
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AuthProvider>
   );
 }
