@@ -100,7 +100,7 @@ export default function RegisterPage() {
                   onChange={(e) => setDisplayName(e.target.value)}
                   disabled={isSubmitting}
                   className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                  placeholder="Sarah Connor"
+                  placeholder="Vikash Kumar"
                 />
               </div>
             </div>

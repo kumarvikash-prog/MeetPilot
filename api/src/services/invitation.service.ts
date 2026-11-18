@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { eq, and, isNull, gt, desc } from 'drizzle-orm';
-import { db, workspaceInvitations, workspaceMemberships, workspaces } from '../db/index.js';
+import { db, workspaceInvitations, workspaceMemberships, workspaces, users } from '../db/index.js';
 import { config } from '../config.js';
 import { NotFoundError, ValidationError } from '../utils/errors.js';
 
@@ -16,6 +16,11 @@ export interface InvitationMetadata {
   acceptedAt: Date | null;
   revokedAt: Date | null;
   createdAt: Date;
+  invitedBy?: {
+    id: string;
+    email: string;
+    displayName: string;
+  };
   isAccepted: boolean;
   isRevoked: boolean;
   isExpired: boolean;
@@ -73,14 +78,29 @@ export class InvitationService {
         acceptedAt: workspaceInvitations.acceptedAt,
         revokedAt: workspaceInvitations.revokedAt,
         createdAt: workspaceInvitations.createdAt,
+        invitedByUserId: users.id,
+        invitedByEmail: users.email,
+        invitedByName: users.displayName,
       })
       .from(workspaceInvitations)
+      .leftJoin(users, eq(workspaceInvitations.invitedByUserId, users.id))
       .where(eq(workspaceInvitations.workspaceId, workspaceId))
       .orderBy(desc(workspaceInvitations.createdAt));
 
     const now = new Date();
     return rows.map((r) => ({
-      ...r,
+      id: r.id,
+      expiresAt: r.expiresAt,
+      acceptedAt: r.acceptedAt,
+      revokedAt: r.revokedAt,
+      createdAt: r.createdAt,
+      invitedBy: r.invitedByUserId
+        ? {
+            id: r.invitedByUserId,
+            email: r.invitedByEmail ?? '',
+            displayName: r.invitedByName ?? '',
+          }
+        : undefined,
       isAccepted: !!r.acceptedAt,
       isRevoked: !!r.revokedAt,
       isExpired: r.expiresAt <= now,
@@ -130,7 +150,7 @@ export class InvitationService {
     const now = new Date();
 
     return await db.transaction(async (tx) => {
-      // Atomic conditional update guarantees single-use across concurrent requests
+      // 1. Atomic conditional update to claim invitation; guarantees single-use across concurrent requests
       const [claimed] = await tx
         .update(workspaceInvitations)
         .set({
@@ -148,7 +168,7 @@ export class InvitationService {
         .returning();
 
       if (claimed) {
-        // Add user as member if not already present
+        // 2. Add user as member if not already present
         const [existingMember] = await tx
           .select({ id: workspaceMemberships.id })
           .from(workspaceMemberships)
@@ -168,6 +188,7 @@ export class InvitationService {
           });
         }
 
+        // 3. Retrieve workspace details
         const [workspace] = await tx
           .select({ id: workspaces.id, name: workspaces.name })
           .from(workspaces)
@@ -183,7 +204,7 @@ export class InvitationService {
         };
       }
 
-      // If claim returned 0 rows, determine specific failure reason
+      // 4. If claim returned 0 rows, inspect the invitation to determine the exact failure reason
       const [inv] = await tx
         .select()
         .from(workspaceInvitations)
