@@ -8,5 +8,6 @@ export default defineConfig({
     include: ['tests/**/*.test.ts'],
     // Allow longer timeout for Neon cold-start (D25)
     testTimeout: 30_000,
+    hookTimeout: 30_000,
   },
 });

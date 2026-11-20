@@ -60,5 +60,3 @@ export function requirePermission(action: WorkspaceAction) {
     }
   };
 }
-
-export const requireWorkspaceOwner = requirePermission('workspace:rename');
