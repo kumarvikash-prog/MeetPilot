@@ -8,6 +8,8 @@ export type WorkspaceAction =
   | 'workspace:rename'
   | 'team:view'
   | 'team:rename'
+  | 'team:transfer_ownership'
+  | 'team:delete'
   | 'members:view'
   | 'invitations:create'
   | 'invitations:list'
@@ -29,6 +31,14 @@ const permissionsMap: Record<WorkspaceAction, Record<WorkspaceRole, boolean>> = 
     member: true,
   },
   'team:rename': {
+    owner: true,
+    member: false,
+  },
+  'team:transfer_ownership': {
+    owner: true,
+    member: false,
+  },
+  'team:delete': {
     owner: true,
     member: false,
   },

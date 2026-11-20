@@ -1,7 +1,15 @@
 import { describe, it, expect, beforeAll, afterAll } from 'vitest';
 import request from 'supertest';
 import app from '../src/index.js';
-import { db, users, workspaces, workspaceMemberships, workspaceInvitations } from '../src/db/index.js';
+import {
+  db,
+  users,
+  workspaces,
+  workspaceMemberships,
+  workspaceInvitations,
+  meetings,
+  tasks,
+} from '../src/db/index.js';
 import { JwtService } from '../src/services/jwt.service.js';
 import { PasswordService } from '../src/services/password.service.js';
 import { eq, inArray, like } from 'drizzle-orm';
@@ -453,6 +461,310 @@ describe('Team Backend & Tenant Authorization (Step 2R, Phase 1 & 2)', () => {
         .send({ name: 'Hacked' });
 
       expect(res.status).toBe(404);
+    });
+  });
+
+  describe('7. Team Deletion (DELETE /api/v1/team)', () => {
+    let soloOwner: { id: string; token: string };
+    let soloTeamId: string;
+
+    beforeAll(async () => {
+      const passwordHash = await PasswordService.hash('SecurePassword123!');
+      const [u] = await db
+        .insert(users)
+        .values({
+          email: `${testRunId}-solo@example.com`,
+          displayName: 'Solo Owner',
+          passwordHash,
+        })
+        .returning();
+      soloOwner = { id: u.id, token: await JwtService.signAccessToken(u.id) };
+
+      const [ws] = await db.insert(workspaces).values({ name: 'Solo Deletable Team' }).returning();
+      soloTeamId = ws.id;
+      createdWorkspaceIds.push(soloTeamId);
+
+      await db.insert(workspaceMemberships).values({
+        workspaceId: soloTeamId,
+        userId: soloOwner.id,
+        role: 'owner',
+      });
+    });
+
+    it('rejects deletion with 403 FORBIDDEN when invoked by a regular Member', async () => {
+      const res = await request(app)
+        .delete('/api/v1/team')
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({ confirmName: 'Acme Product Team Renamed' });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('rejects deletion with 400 CONFIRMATION_MISMATCH when confirmName does not match', async () => {
+      const res = await request(app)
+        .delete('/api/v1/team')
+        .set('Authorization', `Bearer ${soloOwner.token}`)
+        .send({ confirmName: 'Wrong Name' });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('CONFIRMATION_MISMATCH');
+    });
+
+    it('rejects deletion with 409 TEAM_NOT_EMPTY when team has other members', async () => {
+      const res = await request(app)
+        .delete('/api/v1/team')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ confirmName: 'Acme Product Team Renamed' });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('TEAM_NOT_EMPTY');
+    });
+
+    it('successfully deletes an empty team when typed confirmName matches', async () => {
+      const res = await request(app)
+        .delete('/api/v1/team')
+        .set('Authorization', `Bearer ${soloOwner.token}`)
+        .send({ confirmName: 'Solo Deletable Team' });
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('ok');
+
+      // Verify DB: team and memberships are gone
+      const teamInDb = await db.select().from(workspaces).where(eq(workspaces.id, soloTeamId));
+      expect(teamInDb).toHaveLength(0);
+
+      const memInDb = await db
+        .select()
+        .from(workspaceMemberships)
+        .where(eq(workspaceMemberships.workspaceId, soloTeamId));
+      expect(memInDb).toHaveLength(0);
+
+      // Subsequent /api/v1/team calls for soloOwner now return 403 NO_TEAM
+      const checkRes = await request(app)
+        .get('/api/v1/team')
+        .set('Authorization', `Bearer ${soloOwner.token}`);
+      expect(checkRes.status).toBe(403);
+      expect(checkRes.body.error.code).toBe('NO_TEAM');
+    });
+  });
+
+  describe('8. Ownership Transfer (POST /api/v1/team/transfer-ownership)', () => {
+    it('rejects transfer with 403 FORBIDDEN when initiated by regular Member', async () => {
+      const res = await request(app)
+        .post('/api/v1/team/transfer-ownership')
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({ newOwnerUserId: userA.id });
+
+      expect(res.status).toBe(403);
+      expect(res.body.error.code).toBe('FORBIDDEN');
+    });
+
+    it('rejects transfer to oneself with 400 VALIDATION_ERROR', async () => {
+      const res = await request(app)
+        .post('/api/v1/team/transfer-ownership')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ newOwnerUserId: userA.id });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('VALIDATION_ERROR');
+    });
+
+    it('rejects transfer to non-member with 404 NOT_FOUND', async () => {
+      const res = await request(app)
+        .post('/api/v1/team/transfer-ownership')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ newOwnerUserId: userD.id }); // userD belongs to Team 2
+
+      expect(res.status).toBe(404);
+      expect(res.body.error.code).toBe('NOT_FOUND');
+    });
+
+    it('successfully transfers ownership to Member: former owner demoted to member, target promoted to owner', async () => {
+      const res = await request(app)
+        .post('/api/v1/team/transfer-ownership')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ newOwnerUserId: userB.id });
+
+      expect(res.status).toBe(200);
+      expect(res.body.status).toBe('ok');
+
+      // Verify userB is now owner
+      const resB = await request(app)
+        .get('/api/v1/team')
+        .set('Authorization', `Bearer ${userB.token}`);
+      expect(resB.body.team.role).toBe('owner');
+
+      // Verify userA is now member
+      const resA = await request(app)
+        .get('/api/v1/team')
+        .set('Authorization', `Bearer ${userA.token}`);
+      expect(resA.body.team.role).toBe('member');
+
+      // User A can no longer rename the team (403 FORBIDDEN)
+      const renameFail = await request(app)
+        .patch('/api/v1/team')
+        .set('Authorization', `Bearer ${userA.token}`)
+        .send({ name: 'Unauthorized' });
+      expect(renameFail.status).toBe(403);
+
+      // User B can now rename the team
+      const renameSuccess = await request(app)
+        .patch('/api/v1/team')
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({ name: 'Acme Product Team Under User B' });
+      expect(renameSuccess.status).toBe(200);
+
+      // Transfer ownership back from userB to userA for test isolation
+      const transferBack = await request(app)
+        .post('/api/v1/team/transfer-ownership')
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({ newOwnerUserId: userA.id });
+      expect(transferBack.status).toBe(200);
+    });
+  });
+
+  describe('9. Atomic Empty-Team Replacement (D30)', () => {
+    let inviteTokenForTeam1: string;
+
+    beforeAll(async () => {
+      // Create invitation for Team 1 (userA)
+      const invRes = await request(app)
+        .post('/api/v1/team/invitations')
+        .set('Authorization', `Bearer ${userA.token}`);
+      inviteTokenForTeam1 = invRes.body.invitation.invitationUrl.split('/invite/')[1];
+    });
+
+    it('refuses direct acceptance when user has an empty team, indicating canReplace: true', async () => {
+      // Create user with empty team
+      const passwordHash = await PasswordService.hash('SecurePassword123!');
+      const [u] = await db
+        .insert(users)
+        .values({
+          email: `${testRunId}-replaceable@example.com`,
+          displayName: 'Replaceable Owner',
+          passwordHash,
+        })
+        .returning();
+      const token = await JwtService.signAccessToken(u.id);
+
+      const [ws] = await db.insert(workspaces).values({ name: 'Empty Disposable Team' }).returning();
+      createdWorkspaceIds.push(ws.id);
+      await db.insert(workspaceMemberships).values({
+        workspaceId: ws.id,
+        userId: u.id,
+        role: 'owner',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/invitations/accept')
+        .set('Authorization', `Bearer ${token}`)
+        .send({ token: inviteTokenForTeam1 });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('ALREADY_IN_TEAM');
+      expect(res.body.error.canReplace).toBe(true);
+      expect(res.body.error.teamName).toBe('Empty Disposable Team');
+    });
+
+    it('rejects replacement when typed confirmName does not match', async () => {
+      const passwordHash = await PasswordService.hash('SecurePassword123!');
+      const [u] = await db
+        .insert(users)
+        .values({
+          email: `${testRunId}-repl-mismatch@example.com`,
+          displayName: 'Mismatch Owner',
+          passwordHash,
+        })
+        .returning();
+      const token = await JwtService.signAccessToken(u.id);
+
+      const [ws] = await db.insert(workspaces).values({ name: 'Mismatch Team' }).returning();
+      createdWorkspaceIds.push(ws.id);
+      await db.insert(workspaceMemberships).values({
+        workspaceId: ws.id,
+        userId: u.id,
+        role: 'owner',
+      });
+
+      const res = await request(app)
+        .post('/api/v1/invitations/accept')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          token: inviteTokenForTeam1,
+          replaceEmptyTeam: true,
+          confirmName: 'Wrong Name',
+        });
+
+      expect(res.status).toBe(400);
+      expect(res.body.error.code).toBe('CONFIRMATION_MISMATCH');
+    });
+
+    it('rejects replacement with 409 TEAM_NOT_EMPTY when user belongs to a non-empty team', async () => {
+      // userB is a member of Team 1 (which has userA and userB)
+      const res = await request(app)
+        .post('/api/v1/invitations/accept')
+        .set('Authorization', `Bearer ${userB.token}`)
+        .send({
+          token: inviteTokenForTeam1,
+          replaceEmptyTeam: true,
+          confirmName: 'Acme Product Team Under User B',
+        });
+
+      expect(res.status).toBe(409);
+      expect(res.body.error.code).toBe('TEAM_NOT_EMPTY');
+    });
+
+    it('successfully replaces empty team in one atomic transaction (D30)', async () => {
+      const passwordHash = await PasswordService.hash('SecurePassword123!');
+      const [u] = await db
+        .insert(users)
+        .values({
+          email: `${testRunId}-repl-success@example.com`,
+          displayName: 'Successful Replacer',
+          passwordHash,
+        })
+        .returning();
+      const token = await JwtService.signAccessToken(u.id);
+
+      const [ws] = await db.insert(workspaces).values({ name: 'Doomed Empty Team' }).returning();
+      const doomedTeamId = ws.id;
+      createdWorkspaceIds.push(doomedTeamId);
+
+      await db.insert(workspaceMemberships).values({
+        workspaceId: doomedTeamId,
+        userId: u.id,
+        role: 'owner',
+      });
+
+      // Generate a fresh invitation for Team 1
+      const invRes = await request(app)
+        .post('/api/v1/team/invitations')
+        .set('Authorization', `Bearer ${userA.token}`);
+      const freshInviteToken = invRes.body.invitation.invitationUrl.split('/invite/')[1];
+
+      const res = await request(app)
+        .post('/api/v1/invitations/accept')
+        .set('Authorization', `Bearer ${token}`)
+        .send({
+          token: freshInviteToken,
+          replaceEmptyTeam: true,
+          confirmName: 'Doomed Empty Team',
+        });
+
+      expect(res.status).toBe(200);
+      expect(res.body.team.role).toBe('member');
+
+      // Verify DB: old doomed team is gone
+      const oldTeam = await db.select().from(workspaces).where(eq(workspaces.id, doomedTeamId));
+      expect(oldTeam).toHaveLength(0);
+
+      // Verify DB: user is now a member of Team 1
+      const checkRes = await request(app)
+        .get('/api/v1/team')
+        .set('Authorization', `Bearer ${token}`);
+      expect(checkRes.status).toBe(200);
+      expect(checkRes.body.team.role).toBe('member');
     });
   });
 });

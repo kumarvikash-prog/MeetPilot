@@ -16,7 +16,7 @@ export interface UserResponse {
 
 export interface MeResponse {
   user: UserResponse;
-  team: { id: string; name: string } | null;
+  team: { id: string; name: string; createdAt?: Date | string } | null;
   role: 'owner' | 'member' | null;
 }
 
@@ -157,6 +157,7 @@ export class AuthService {
         teamId: workspaces.id,
         teamName: workspaces.name,
         role: workspaceMemberships.role,
+        createdAt: workspaces.createdAt,
       })
       .from(workspaceMemberships)
       .innerJoin(workspaces, eq(workspaceMemberships.workspaceId, workspaces.id))
@@ -165,7 +166,13 @@ export class AuthService {
 
     return {
       user,
-      team: membership ? { id: membership.teamId, name: membership.teamName } : null,
+      team: membership
+        ? {
+            id: membership.teamId,
+            name: membership.teamName,
+            createdAt: membership.createdAt,
+          }
+        : null,
       role: membership ? (membership.role as 'owner' | 'member') : null,
     };
   }

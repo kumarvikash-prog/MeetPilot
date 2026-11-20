@@ -1,6 +1,22 @@
-import { eq } from 'drizzle-orm';
-import { db, workspaces, workspaceMemberships, users } from '../db/index.js';
-import { NotFoundError, AlreadyInTeamError } from '../utils/errors.js';
+import { and, eq, sql } from 'drizzle-orm';
+import {
+  db,
+  workspaces,
+  workspaceMemberships,
+  workspaceInvitations,
+  askHistory,
+  meetings,
+  tasks,
+  users,
+} from '../db/index.js';
+import {
+  NotFoundError,
+  AlreadyInTeamError,
+  ForbiddenError,
+  TeamNotEmptyError,
+  ConfirmationMismatchError,
+  ValidationError,
+} from '../utils/errors.js';
 import type {
   CreateTeamInput,
   RenameTeamInput,
@@ -126,6 +142,160 @@ export class WorkspaceService {
       ...r,
       role: r.role as 'owner' | 'member',
     }));
+  }
+
+  static async deleteTeam(teamId: string, userId: string, confirmName: string): Promise<void> {
+    await db.transaction(async (tx) => {
+      // 1. Lock the team row
+      const [team] = await tx
+        .select({
+          id: workspaces.id,
+          name: workspaces.name,
+        })
+        .from(workspaces)
+        .where(eq(workspaces.id, teamId))
+        .for('update');
+
+      if (!team) {
+        throw new NotFoundError('Team not found');
+      }
+
+      // 2. Verify caller is owner
+      const [callerMembership] = await tx
+        .select({
+          role: workspaceMemberships.role,
+        })
+        .from(workspaceMemberships)
+        .where(
+          and(
+            eq(workspaceMemberships.workspaceId, teamId),
+            eq(workspaceMemberships.userId, userId),
+          ),
+        )
+        .limit(1);
+
+      if (!callerMembership || callerMembership.role !== 'owner') {
+        throw new ForbiddenError('Only the team owner can delete the team');
+      }
+
+      // 3. Verify typed name confirmation
+      if (confirmName.trim() !== team.name.trim()) {
+        throw new ConfirmationMismatchError(
+          `Confirmation name "${confirmName}" does not match team name "${team.name}"`,
+        );
+      }
+
+      // 4. Verify team is empty: exactly 1 member, 0 meetings, 0 tasks
+      const [memberCountRes] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(workspaceMemberships)
+        .where(eq(workspaceMemberships.workspaceId, teamId));
+
+      if ((memberCountRes?.count ?? 0) > 1) {
+        throw new TeamNotEmptyError('Cannot delete a team that has other members');
+      }
+
+      const [meetingCountRes] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(meetings)
+        .where(eq(meetings.workspaceId, teamId));
+
+      if ((meetingCountRes?.count ?? 0) > 0) {
+        throw new TeamNotEmptyError('Cannot delete a team that contains meetings');
+      }
+
+      const [taskCountRes] = await tx
+        .select({ count: sql<number>`count(*)::int` })
+        .from(tasks)
+        .where(eq(tasks.workspaceId, teamId));
+
+      if ((taskCountRes?.count ?? 0) > 0) {
+        throw new TeamNotEmptyError('Cannot delete a team that contains tasks');
+      }
+
+      // 5. Delete empty team rows in order (D30)
+      await tx.delete(workspaceInvitations).where(eq(workspaceInvitations.workspaceId, teamId));
+      await tx.delete(askHistory).where(eq(askHistory.workspaceId, teamId));
+      await tx.delete(workspaceMemberships).where(eq(workspaceMemberships.workspaceId, teamId));
+      await tx.delete(workspaces).where(eq(workspaces.id, teamId));
+    });
+  }
+
+  static async transferOwnership(
+    teamId: string,
+    currentOwnerId: string,
+    newOwnerUserId: string,
+  ): Promise<void> {
+    if (currentOwnerId === newOwnerUserId) {
+      throw new ValidationError('Cannot transfer ownership to yourself');
+    }
+
+    await db.transaction(async (tx) => {
+      // 1. Lock the team row
+      const [team] = await tx
+        .select({ id: workspaces.id })
+        .from(workspaces)
+        .where(eq(workspaces.id, teamId))
+        .for('update');
+
+      if (!team) {
+        throw new NotFoundError('Team not found');
+      }
+
+      // 2. Verify current owner is indeed owner
+      const [currentOwner] = await tx
+        .select({ id: workspaceMemberships.id, role: workspaceMemberships.role })
+        .from(workspaceMemberships)
+        .where(
+          and(
+            eq(workspaceMemberships.workspaceId, teamId),
+            eq(workspaceMemberships.userId, currentOwnerId),
+          ),
+        )
+        .limit(1);
+
+      if (!currentOwner || currentOwner.role !== 'owner') {
+        throw new ForbiddenError('Only the team owner can transfer ownership');
+      }
+
+      // 3. Verify target is a member of the same team
+      const [targetMember] = await tx
+        .select({ id: workspaceMemberships.id, role: workspaceMemberships.role })
+        .from(workspaceMemberships)
+        .where(
+          and(
+            eq(workspaceMemberships.workspaceId, teamId),
+            eq(workspaceMemberships.userId, newOwnerUserId),
+          ),
+        )
+        .limit(1);
+
+      if (!targetMember) {
+        throw new NotFoundError('Target user is not a member of this team');
+      }
+
+      // 4. Demote current owner to member first (respecting the single owner index)
+      await tx
+        .update(workspaceMemberships)
+        .set({ role: 'member' })
+        .where(
+          and(
+            eq(workspaceMemberships.workspaceId, teamId),
+            eq(workspaceMemberships.userId, currentOwnerId),
+          ),
+        );
+
+      // 5. Promote target member to owner
+      await tx
+        .update(workspaceMemberships)
+        .set({ role: 'owner' })
+        .where(
+          and(
+            eq(workspaceMemberships.workspaceId, teamId),
+            eq(workspaceMemberships.userId, newOwnerUserId),
+          ),
+        );
+    });
   }
 }
 

@@ -16,6 +16,20 @@ teamRouter.patch(
   requirePermission('team:rename'),
   TeamController.renameTeam,
 );
+teamRouter.delete(
+  '/',
+  requireAuth,
+  requireTeam,
+  requirePermission('team:delete'),
+  TeamController.deleteTeam,
+);
+teamRouter.post(
+  '/transfer-ownership',
+  requireAuth,
+  requireTeam,
+  requirePermission('team:transfer_ownership'),
+  TeamController.transferOwnership,
+);
 
 // Members
 teamRouter.get(

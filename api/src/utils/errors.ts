@@ -46,8 +46,28 @@ export class NoTeamError extends AppError {
 }
 
 export class AlreadyInTeamError extends AppError {
-  constructor(message = 'User is already a member of a team') {
+  public readonly canReplace: boolean;
+  public readonly teamName?: string;
+
+  constructor(
+    message = 'User is already a member of a team',
+    details?: { canReplace?: boolean; teamName?: string },
+  ) {
     super(409, 'ALREADY_IN_TEAM', message);
+    this.canReplace = details?.canReplace ?? false;
+    this.teamName = details?.teamName;
+  }
+}
+
+export class TeamNotEmptyError extends AppError {
+  constructor(message = 'Team is not empty') {
+    super(409, 'TEAM_NOT_EMPTY', message);
+  }
+}
+
+export class ConfirmationMismatchError extends AppError {
+  constructor(message = 'Confirmation name does not match') {
+    super(400, 'CONFIRMATION_MISMATCH', message);
   }
 }
 
@@ -61,14 +81,21 @@ export interface ErrorResponse {
   error: {
     code: string;
     message: string;
+    canReplace?: boolean;
+    teamName?: string;
   };
 }
 
-export function formatErrorResponse(code: string, message: string): ErrorResponse {
+export function formatErrorResponse(
+  code: string,
+  message: string,
+  extra?: { canReplace?: boolean; teamName?: string },
+): ErrorResponse {
   return {
     error: {
       code,
       message,
+      ...(extra || {}),
     },
   };
 }

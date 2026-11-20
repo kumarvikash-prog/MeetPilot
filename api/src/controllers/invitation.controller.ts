@@ -57,7 +57,11 @@ export class InvitationController {
       if (!rawToken || typeof rawToken !== 'string') {
         throw new ValidationError('Invitation token is required');
       }
-      const result = await InvitationService.acceptInvitation(req.userId, rawToken.trim());
+      const result = await InvitationService.acceptInvitation(req.userId, {
+        token: rawToken.trim(),
+        replaceEmptyTeam: req.body?.replaceEmptyTeam,
+        confirmName: req.body?.confirmName,
+      });
       res.status(200).json(result);
     } catch (err) {
       if (err instanceof ZodError) {

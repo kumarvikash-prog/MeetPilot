@@ -7,9 +7,9 @@ import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { authRouter } from './routes/auth.routes.js';
 import { teamRouter } from './routes/team.routes.js';
-import { invitationRouter } from './routes/workspace.routes.js';
+import { invitationRouter } from './routes/invitation.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
-import { AppError, formatErrorResponse } from './utils/errors.js';
+import { AppError, AlreadyInTeamError, formatErrorResponse } from './utils/errors.js';
 
 const app = express();
 
@@ -61,6 +61,16 @@ app.use('/api/v1/invitations', invitationRouter);
 
 // Standardized error handler
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof AlreadyInTeamError) {
+    res.status(err.statusCode).json(
+      formatErrorResponse(err.code, err.message, {
+        canReplace: err.canReplace,
+        teamName: err.teamName,
+      }),
+    );
+    return;
+  }
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json(formatErrorResponse(err.code, err.message));
     return;

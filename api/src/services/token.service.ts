@@ -10,8 +10,8 @@ export const REFRESH_COOKIE_NAME = 'refreshToken';
 
 export const REFRESH_COOKIE_OPTIONS: CookieOptions = {
   httpOnly: true,
-  secure: config.NODE_ENV === 'production',
-  sameSite: config.NODE_ENV === 'production' ? 'none' : 'lax',
+  secure: true,
+  sameSite: 'strict',
   path: '/api/v1/auth',
   maxAge: config.REFRESH_TTL_DAYS * 24 * 60 * 60 * 1000,
 };

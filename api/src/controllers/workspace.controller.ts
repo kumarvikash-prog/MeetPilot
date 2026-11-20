@@ -3,6 +3,8 @@ import { WorkspaceService } from '../services/workspace.service.js';
 import {
   createTeamSchema,
   renameTeamSchema,
+  deleteTeamSchema,
+  transferOwnershipSchema,
 } from '../validators/workspace.validator.js';
 import { UnauthenticatedError, ValidationError } from '../utils/errors.js';
 import { ZodError } from 'zod';
@@ -68,6 +70,44 @@ export class WorkspaceController {
       const members = await WorkspaceService.getTeamMembers(teamId);
       res.status(200).json({ members });
     } catch (err) {
+      next(err);
+    }
+  }
+
+  static async deleteTeam(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const teamId = req.teamId;
+    const userId = req.userId;
+    if (!teamId || !userId) {
+      return next(new UnauthenticatedError());
+    }
+
+    try {
+      const input = deleteTeamSchema.parse(req.body);
+      await WorkspaceService.deleteTeam(teamId, userId, input.confirmName);
+      res.status(200).json({ status: 'ok', message: 'Team deleted successfully' });
+    } catch (err) {
+      if (err instanceof ZodError) {
+        return next(new ValidationError(err.errors[0]?.message || 'Validation error'));
+      }
+      next(err);
+    }
+  }
+
+  static async transferOwnership(req: Request, res: Response, next: NextFunction): Promise<void> {
+    const teamId = req.teamId;
+    const userId = req.userId;
+    if (!teamId || !userId) {
+      return next(new UnauthenticatedError());
+    }
+
+    try {
+      const input = transferOwnershipSchema.parse(req.body);
+      await WorkspaceService.transferOwnership(teamId, userId, input.newOwnerUserId);
+      res.status(200).json({ status: 'ok', message: 'Ownership transferred successfully' });
+    } catch (err) {
+      if (err instanceof ZodError) {
+        return next(new ValidationError(err.errors[0]?.message || 'Validation error'));
+      }
       next(err);
     }
   }
