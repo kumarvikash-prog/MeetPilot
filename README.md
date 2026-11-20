@@ -1,6 +1,6 @@
 # MeetPilot
 
-MeetPilot is an AI-powered meeting intelligence and task management platform. Members upload meeting transcripts (TXT first, PDF later) to receive structured summaries, key points, decisions, and proposed action items with verifiable evidence quotes. Workspace members approve and convert action items into tracked tasks, and search across all workspace meetings with grounded natural language Q&A and citations.
+MeetPilot is an AI-powered meeting intelligence and task management platform. Everyone belongs to exactly one team and uploads meeting transcripts (TXT first, PDF later) to receive structured summaries, key points, decisions, and proposed action items with verifiable evidence quotes. Team members approve and convert action items into tracked tasks, and search across their team's meetings with grounded natural language Q&A, citations, and private history.
 
 ## Architecture
 
@@ -61,7 +61,6 @@ cp .env.example .env
 ```bash
 cd ai
 uv sync
-# or: uv venv && uv pip install -r requirements.txt
 cd ..
 ```
 

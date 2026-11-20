@@ -1,0 +1,162 @@
+import type { RefreshResponse, ApiErrorResponse } from '../types/auth';
+
+export class ApiClientError extends Error {
+  public status: number;
+  public code: string;
+
+  constructor(status: number, code: string, message: string) {
+    super(message);
+    this.name = 'ApiClientError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+interface RequestConfig extends RequestInit {
+  _retry?: boolean;
+}
+
+let inMemoryAccessToken: string | null = null;
+let activeRefreshPromise: Promise<string | null> | null = null;
+let onAuthFailureCallback: (() => void) | null = null;
+
+export const apiClient = {
+  setAccessToken(token: string | null) {
+    inMemoryAccessToken = token;
+  },
+
+  getAccessToken(): string | null {
+    return inMemoryAccessToken;
+  },
+
+  setOnAuthFailure(callback: (() => void) | null) {
+    onAuthFailureCallback = callback;
+  },
+
+  async request<T>(endpoint: string, config: RequestConfig = {}): Promise<T> {
+    const url = endpoint.startsWith('http') ? endpoint : endpoint;
+    const headers = new Headers(config.headers || {});
+
+    // Browser automatically sets boundary for FormData; do not set Content-Type
+    if (!(config.body instanceof FormData) && !headers.has('Content-Type')) {
+      headers.set('Content-Type', 'application/json');
+    }
+
+    if (inMemoryAccessToken && !headers.has('Authorization')) {
+      headers.set('Authorization', `Bearer ${inMemoryAccessToken}`);
+    }
+
+    const response = await fetch(url, {
+      ...config,
+      headers,
+      credentials: 'include',
+    });
+
+    if (response.ok) {
+      if (response.status === 204) {
+        return null as T;
+      }
+      return (await response.json()) as T;
+    }
+
+    let errorData: ApiErrorResponse | null = null;
+    try {
+      errorData = (await response.json()) as ApiErrorResponse;
+    } catch {
+      // Non-JSON error payload
+    }
+
+    const errorCode = errorData?.error?.code || 'API_ERROR';
+    const errorMessage = errorData?.error?.message || response.statusText || 'An unexpected error occurred';
+
+    // Refresh token once if access token is expired
+    if (response.status === 401 && errorCode === 'TOKEN_EXPIRED' && !config._retry) {
+      try {
+        const newToken = await apiClient.refreshSession();
+        if (newToken) {
+          const retryHeaders = new Headers(headers);
+          retryHeaders.set('Authorization', `Bearer ${newToken}`);
+          return await apiClient.request<T>(endpoint, {
+            ...config,
+            _retry: true,
+            headers: retryHeaders,
+          });
+        }
+      } catch (refreshErr) {
+        if (onAuthFailureCallback) {
+          onAuthFailureCallback();
+        }
+        throw refreshErr;
+      }
+    }
+
+    throw new ApiClientError(response.status, errorCode, errorMessage);
+  },
+
+  async refreshSession(): Promise<string | null> {
+    if (activeRefreshPromise) {
+      return activeRefreshPromise;
+    }
+
+    activeRefreshPromise = (async () => {
+      try {
+        const response = await fetch('/api/v1/auth/refresh', {
+          method: 'POST',
+          credentials: 'include',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+        });
+
+        if (!response.ok) {
+          throw new ApiClientError(response.status, 'REFRESH_FAILED', 'Session refresh failed');
+        }
+
+        const data = (await response.json()) as RefreshResponse;
+        apiClient.setAccessToken(data.accessToken);
+        return data.accessToken;
+      } catch (err) {
+        apiClient.setAccessToken(null);
+        throw err;
+      } finally {
+        activeRefreshPromise = null;
+      }
+    })();
+
+    return activeRefreshPromise;
+  },
+
+  get<T>(endpoint: string, config?: RequestConfig): Promise<T> {
+    return apiClient.request<T>(endpoint, { ...config, method: 'GET' });
+  },
+
+  post<T>(endpoint: string, body?: unknown, config?: RequestConfig): Promise<T> {
+    const isFormData = body instanceof FormData;
+    return apiClient.request<T>(endpoint, {
+      ...config,
+      method: 'POST',
+      body: isFormData ? body : JSON.stringify(body),
+    });
+  },
+
+  patch<T>(endpoint: string, body?: unknown, config?: RequestConfig): Promise<T> {
+    const isFormData = body instanceof FormData;
+    return apiClient.request<T>(endpoint, {
+      ...config,
+      method: 'PATCH',
+      body: isFormData ? body : JSON.stringify(body),
+    });
+  },
+
+  delete<T>(endpoint: string, config?: RequestConfig): Promise<T> {
+    return apiClient.request<T>(endpoint, { ...config, method: 'DELETE' });
+  },
+
+  upload<T>(endpoint: string, formData: FormData, config?: RequestConfig): Promise<T> {
+    return apiClient.request<T>(endpoint, {
+      ...config,
+      method: 'POST',
+      body: formData,
+    });
+  },
+};

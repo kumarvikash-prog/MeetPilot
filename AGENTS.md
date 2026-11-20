@@ -2,26 +2,27 @@
 
 MeetPilot is a personal portfolio app: upload a meeting transcript, get an AI summary, decisions and
 proposed action items, approve them into tasks, and ask cited questions. Read `docs/PLAN.md` for the
-full plan; the step you are working on is in its "Build order". Keep it simple: do not overengineer.
+full plan; the step you are working on is in its "Build order". Work on one numbered subphase at a time. Keep it simple: do not overengineer.
 
 ## Layout and commands
-- `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI
+- `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI + LangChain/LangGraph
 - JS install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
 - Python (`ai/`, always via uv, never pip): `uv sync` · Dev: `uv run uvicorn app.main:app --reload --port 8000` · Tests: `uv run pytest` · Lint: `uv run ruff check` · Format: `uv run ruff format --check` · add deps with `uv add`; commit `uv.lock`
 
 ## Non-negotiable rules
 - Authorization is enforced on the server. Permission rules live only in `api/src/permissions.ts`.
 - Auth is a short-lived JWT access token (identity only: `sub`, `iat`, `exp`, `iss`, `aud`) plus an HttpOnly refresh cookie (plan D3). Verify with the algorithm pinned.
-  Never put role or workspace in a token, never store tokens in localStorage/sessionStorage, never log tokens.
-- Every query on workspace data takes `workspaceId` explicitly. Never trust user, workspace or role from a request body.
-  Non-members get 404.
+  Never put role or team in a token, never store tokens in localStorage/sessionStorage, never log tokens.
+- Team isolation: every query on team data takes the team ID explicitly from `requireTeam` (database lookup). Never trust user, team or role from a request body or URL.
+  Non-members get 404. Ask history is private to the person who asked (D32).
 - Only Express touches the database and R2. FastAPI is a stateless AI service reached with the `X-AI-Key` header.
+- LangChain and LangGraph live only inside FastAPI (D33, D34). The analysis graph runs in memory inside `/analyze` with no checkpointing, exactly one bounded evidence-repair attempt, and no Phase 2 nodes. Verify library APIs against the installed versions and official docs; never assume them from old tutorials.
 - The AI never creates tasks. Owner names stay as text and are never auto-assigned. Unknown values stay empty.
 - A meeting is "Completed" only after indexing; it is never searched by Ask until then (plan D12).
 - Schema changes: `drizzle-kit generate`, review the SQL, never `push`, never edit a migration that has run.
   There is one Neon database for dev, tests and production: never run DROP, TRUNCATE or bulk DELETE, and tests must
-  create their own `test-<random>` data and leave other rows alone. I run migrations myself.
-- Never read, print, log or commit `.env` or secrets. Never log transcript text, questions or keys.
+  create their own `test-<random>` users and teams and leave other rows alone. I run migrations myself.
+- Never read, print, log or commit `.env` or secrets. Never log transcript text, questions, answers or keys.
 - Not in the first version (plan §1.3): do not add these features. Do not change a decision in plan §3 without asking.
 
 ## How to work

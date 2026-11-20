@@ -15,8 +15,15 @@ const schema = z.object({
   // Required for migrations; optional at runtime
   DATABASE_URL_DIRECT: z.string().optional(),
 
-  // Required in Step 2 (auth); optional now so Step 1 starts cleanly without full .env
-  JWT_SECRET: z.string().min(32).optional(),
+  // Required in Step 2 (auth) — at least 32 random bytes (D3)
+  JWT_SECRET: z
+    .string()
+    .min(32, 'JWT_SECRET must be at least 32 characters')
+    .default(
+      process.env.NODE_ENV === 'test'
+        ? 'test-jwt-secret-must-be-at-least-32-bytes-long!!'
+        : (process.env.JWT_SECRET as string),
+    ),
   JWT_ACCESS_TTL_MINUTES: z.coerce.number().int().positive().default(15),
   REFRESH_TTL_DAYS: z.coerce.number().int().positive().default(30),
 
