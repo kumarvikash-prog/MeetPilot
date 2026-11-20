@@ -1,17 +1,16 @@
 import type { Request, Response, NextFunction } from 'express';
 import { InvitationService } from '../services/invitation.service.js';
-import { acceptInvitationSchema } from '../validators/workspace.validator.js';
 import { UnauthenticatedError, ValidationError } from '../utils/errors.js';
 import { ZodError } from 'zod';
 
 export class InvitationController {
   static async createInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
-    if (!req.userId || !req.workspaceId) {
+    if (!req.userId || !req.teamId) {
       return next(new UnauthenticatedError());
     }
 
     try {
-      const invitation = await InvitationService.createInvitation(req.workspaceId, req.userId);
+      const invitation = await InvitationService.createInvitation(req.teamId, req.userId);
       res.status(201).json({ invitation });
     } catch (err) {
       next(err);
@@ -19,12 +18,12 @@ export class InvitationController {
   }
 
   static async listInvitations(req: Request, res: Response, next: NextFunction): Promise<void> {
-    if (!req.workspaceId) {
+    if (!req.teamId) {
       return next(new UnauthenticatedError());
     }
 
     try {
-      const invitations = await InvitationService.listInvitations(req.workspaceId);
+      const invitations = await InvitationService.listInvitations(req.teamId);
       res.status(200).json({ invitations });
     } catch (err) {
       next(err);
@@ -33,7 +32,7 @@ export class InvitationController {
 
   static async revokeInvitation(req: Request, res: Response, next: NextFunction): Promise<void> {
     const { id } = req.params;
-    if (!req.workspaceId) {
+    if (!req.teamId) {
       return next(new UnauthenticatedError());
     }
     if (!id) {
@@ -41,7 +40,7 @@ export class InvitationController {
     }
 
     try {
-      await InvitationService.revokeInvitation(req.workspaceId, id);
+      await InvitationService.revokeInvitation(req.teamId, id);
       res.status(200).json({ status: 'ok' });
     } catch (err) {
       next(err);
@@ -54,8 +53,11 @@ export class InvitationController {
     }
 
     try {
-      const input = acceptInvitationSchema.parse(req.body);
-      const result = await InvitationService.acceptInvitation(req.userId, input.token);
+      const rawToken = req.params.token || req.body?.token;
+      if (!rawToken || typeof rawToken !== 'string') {
+        throw new ValidationError('Invitation token is required');
+      }
+      const result = await InvitationService.acceptInvitation(req.userId, rawToken.trim());
       res.status(200).json(result);
     } catch (err) {
       if (err instanceof ZodError) {

@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import { eq, and, isNull, gt, desc } from 'drizzle-orm';
 import { db, workspaceInvitations, workspaceMemberships, workspaces, users } from '../db/index.js';
 import { config } from '../config.js';
-import { NotFoundError, ValidationError } from '../utils/errors.js';
+import { NotFoundError, ValidationError, AlreadyInTeamError } from '../utils/errors.js';
 
 export interface CreatedInvitation {
   id: string;
@@ -27,6 +27,11 @@ export interface InvitationMetadata {
 }
 
 export interface AcceptedInvitationResult {
+  team: {
+    id: string;
+    name: string;
+    role: 'member';
+  };
   workspace: {
     id: string;
     name: string;
@@ -150,6 +155,17 @@ export class InvitationService {
     const now = new Date();
 
     return await db.transaction(async (tx) => {
+      // D30: Accept an invite only when you have no team
+      const [existingMembership] = await tx
+        .select({ id: workspaceMemberships.id })
+        .from(workspaceMemberships)
+        .where(eq(workspaceMemberships.userId, userId))
+        .limit(1);
+
+      if (existingMembership) {
+        throw new AlreadyInTeamError();
+      }
+
       // 1. Atomic conditional update to claim invitation; guarantees single-use across concurrent requests
       const [claimed] = await tx
         .update(workspaceInvitations)
@@ -168,25 +184,12 @@ export class InvitationService {
         .returning();
 
       if (claimed) {
-        // 2. Add user as member if not already present
-        const [existingMember] = await tx
-          .select({ id: workspaceMemberships.id })
-          .from(workspaceMemberships)
-          .where(
-            and(
-              eq(workspaceMemberships.workspaceId, claimed.workspaceId),
-              eq(workspaceMemberships.userId, userId),
-            ),
-          )
-          .limit(1);
-
-        if (!existingMember) {
-          await tx.insert(workspaceMemberships).values({
-            workspaceId: claimed.workspaceId,
-            userId,
-            role: 'member',
-          });
-        }
+        // 2. Add user as member
+        await tx.insert(workspaceMemberships).values({
+          workspaceId: claimed.workspaceId,
+          userId,
+          role: 'member',
+        });
 
         // 3. Retrieve workspace details
         const [workspace] = await tx
@@ -196,6 +199,11 @@ export class InvitationService {
           .limit(1);
 
         return {
+          team: {
+            id: workspace.id,
+            name: workspace.name,
+            role: 'member',
+          },
           workspace: {
             id: workspace.id,
             name: workspace.name,

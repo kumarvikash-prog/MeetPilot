@@ -16,6 +16,16 @@ interface RequestConfig extends RequestInit {
   _retry?: boolean;
 }
 
+const API_BASE_URL = (import.meta.env?.VITE_API_BASE_URL || '').replace(/\/$/, '');
+
+export function buildUrl(endpoint: string): string {
+  if (endpoint.startsWith('http://') || endpoint.startsWith('https://')) {
+    return endpoint;
+  }
+  const cleanEndpoint = endpoint.startsWith('/') ? endpoint : `/${endpoint}`;
+  return `${API_BASE_URL}${cleanEndpoint}`;
+}
+
 let inMemoryAccessToken: string | null = null;
 let activeRefreshPromise: Promise<string | null> | null = null;
 let onAuthFailureCallback: (() => void) | null = null;
@@ -34,7 +44,7 @@ export const apiClient = {
   },
 
   async request<T>(endpoint: string, config: RequestConfig = {}): Promise<T> {
-    const url = endpoint.startsWith('http') ? endpoint : endpoint;
+    const url = buildUrl(endpoint);
     const headers = new Headers(config.headers || {});
 
     // Browser automatically sets boundary for FormData; do not set Content-Type
@@ -100,7 +110,7 @@ export const apiClient = {
 
     activeRefreshPromise = (async () => {
       try {
-        const response = await fetch('/api/v1/auth/refresh', {
+        const response = await fetch(buildUrl('/api/v1/auth/refresh'), {
           method: 'POST',
           credentials: 'include',
           headers: {

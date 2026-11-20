@@ -42,3 +42,12 @@ app.add_middleware(AIKeyMiddleware)
 @app.get("/health")
 async def health_check():
     return {"status": "ok", "service": "meetpilot-ai"}
+
+
+@app.get("/health/verify")
+async def health_verify():
+    """Authenticated health check for internal services (Express ↔ FastAPI).
+
+    Verifies the shared X-AI-Key via AIKeyMiddleware (D24).
+    """
+    return {"status": "ok", "service": "meetpilot-ai", "authenticated": True}

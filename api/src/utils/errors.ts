@@ -39,6 +39,18 @@ export class ForbiddenError extends AppError {
   }
 }
 
+export class NoTeamError extends AppError {
+  constructor(message = 'User does not belong to any team') {
+    super(403, 'NO_TEAM', message);
+  }
+}
+
+export class AlreadyInTeamError extends AppError {
+  constructor(message = 'User is already a member of a team') {
+    super(409, 'ALREADY_IN_TEAM', message);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = 'Not found') {
     super(404, 'NOT_FOUND', message);

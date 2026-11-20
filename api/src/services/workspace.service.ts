@@ -1,7 +1,10 @@
-import { eq, and } from 'drizzle-orm';
+import { eq } from 'drizzle-orm';
 import { db, workspaces, workspaceMemberships, users } from '../db/index.js';
-import { NotFoundError } from '../utils/errors.js';
-import type { CreateWorkspaceInput, RenameWorkspaceInput } from '../validators/workspace.validator.js';
+import { NotFoundError, AlreadyInTeamError } from '../utils/errors.js';
+import type {
+  CreateTeamInput,
+  RenameTeamInput,
+} from '../validators/workspace.validator.js';
 
 export interface WorkspaceWithRole {
   id: string;
@@ -11,6 +14,8 @@ export interface WorkspaceWithRole {
   updatedAt: Date;
 }
 
+export type TeamWithRole = WorkspaceWithRole;
+
 export interface WorkspaceMemberInfo {
   id: string;
   displayName: string;
@@ -19,9 +24,22 @@ export interface WorkspaceMemberInfo {
   joinedAt: Date;
 }
 
+export type TeamMemberInfo = WorkspaceMemberInfo;
+
 export class WorkspaceService {
-  static async createWorkspace(userId: string, input: CreateWorkspaceInput): Promise<WorkspaceWithRole> {
+  static async createTeam(userId: string, input: CreateTeamInput): Promise<TeamWithRole> {
     return await db.transaction(async (tx) => {
+      // D30: A user cannot create a team if they already belong to one
+      const [existing] = await tx
+        .select({ id: workspaceMemberships.id })
+        .from(workspaceMemberships)
+        .where(eq(workspaceMemberships.userId, userId))
+        .limit(1);
+
+      if (existing) {
+        throw new AlreadyInTeamError();
+      }
+
       const [newWorkspace] = await tx
         .insert(workspaces)
         .values({
@@ -45,58 +63,31 @@ export class WorkspaceService {
     });
   }
 
-  static async listUserWorkspaces(userId: string): Promise<WorkspaceWithRole[]> {
-    const rows = await db
+  static async getTeam(workspaceId: string, role: 'owner' | 'member'): Promise<TeamWithRole> {
+    const [workspace] = await db
       .select({
         id: workspaces.id,
         name: workspaces.name,
-        role: workspaceMemberships.role,
-        createdAt: workspaces.createdAt,
-        updatedAt: workspaces.updatedAt,
-      })
-      .from(workspaceMemberships)
-      .innerJoin(workspaces, eq(workspaceMemberships.workspaceId, workspaces.id))
-      .where(eq(workspaceMemberships.userId, userId));
-
-    return rows.map((r) => ({
-      ...r,
-      role: r.role as 'owner' | 'member',
-    }));
-  }
-
-  static async getWorkspaceById(workspaceId: string, userId: string): Promise<WorkspaceWithRole> {
-    const [row] = await db
-      .select({
-        id: workspaces.id,
-        name: workspaces.name,
-        role: workspaceMemberships.role,
         createdAt: workspaces.createdAt,
         updatedAt: workspaces.updatedAt,
       })
       .from(workspaces)
-      .innerJoin(
-        workspaceMemberships,
-        and(
-          eq(workspaceMemberships.workspaceId, workspaces.id),
-          eq(workspaceMemberships.userId, userId),
-        ),
-      )
       .where(eq(workspaces.id, workspaceId))
       .limit(1);
 
-    if (!row) {
-      throw new NotFoundError('Workspace not found');
+    if (!workspace) {
+      throw new NotFoundError('Team not found');
     }
 
     return {
-      ...row,
-      role: row.role as 'owner' | 'member',
+      ...workspace,
+      role,
     };
   }
 
-  static async renameWorkspace(
+  static async renameTeam(
     workspaceId: string,
-    input: RenameWorkspaceInput,
+    input: RenameTeamInput,
   ): Promise<{ id: string; name: string; updatedAt: Date }> {
     const [updated] = await db
       .update(workspaces)
@@ -112,13 +103,13 @@ export class WorkspaceService {
       });
 
     if (!updated) {
-      throw new NotFoundError('Workspace not found');
+      throw new NotFoundError('Team not found');
     }
 
     return updated;
   }
 
-  static async getWorkspaceMembers(workspaceId: string): Promise<WorkspaceMemberInfo[]> {
+  static async getTeamMembers(workspaceId: string): Promise<TeamMemberInfo[]> {
     const rows = await db
       .select({
         id: users.id,
@@ -137,3 +128,5 @@ export class WorkspaceService {
     }));
   }
 }
+
+export const TeamService = WorkspaceService;
