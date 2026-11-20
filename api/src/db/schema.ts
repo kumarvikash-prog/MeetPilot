@@ -14,6 +14,7 @@ import {
   index,
   foreignKey,
   customType,
+  check,
 } from 'drizzle-orm/pg-core';
 
 // ---------------------------------------------------------------------------
@@ -122,6 +123,8 @@ export const workspaceMemberships = pgTable(
     joinedAt: timestamp('joined_at', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => ({
+    // D29: One team per person
+    uniqueUser: unique('wm_user_id_unique').on(table.userId),
     // Enables composite FK references from other tables
     uniqueUserWorkspace: unique('wm_user_workspace_unique').on(
       table.userId,
@@ -411,5 +414,45 @@ export const meetingChunks = pgTable(
     ),
     meetingIdx: index('mc_meeting_idx').on(table.meetingId),
     workspaceIdx: index('mc_workspace_idx').on(table.workspaceId),
+  }),
+);
+
+// ---------------------------------------------------------------------------
+// Table 14: ask_history (D32 — Q&A citation history private to asker)
+// Composite FK: (user_id, workspace_id) → workspace_memberships guarantees member-only rows
+// ---------------------------------------------------------------------------
+export const askHistory = pgTable(
+  'ask_history',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => users.id, { onDelete: 'cascade' }),
+    workspaceId: uuid('workspace_id')
+      .notNull()
+      .references(() => workspaces.id, { onDelete: 'cascade' }),
+    question: text('question').notNull(),
+    answer: text('answer').notNull(),
+    answerable: boolean('answerable').notNull(),
+    citations: jsonb('citations').notNull().default([]),
+    createdAt: timestamp('created_at', { withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => ({
+    // Question length must be between 1 and 500 characters
+    questionLengthCheck: check(
+      'ask_history_question_length',
+      sql`char_length("question") >= 1 AND char_length("question") <= 500`,
+    ),
+    // Composite FK ensures entry belongs to an active team member (D32)
+    memberFk: foreignKey({
+      columns: [table.userId, table.workspaceId],
+      foreignColumns: [workspaceMemberships.userId, workspaceMemberships.workspaceId],
+    }).onDelete('cascade'),
+    // Primary index for user history retrieval (newest first per D32)
+    workspaceUserCreatedIdx: index('ask_history_workspace_user_created_idx').on(
+      table.workspaceId,
+      table.userId,
+      table.createdAt.desc(),
+    ),
   }),
 );

@@ -279,7 +279,7 @@ Do the steps in order and verify each one before the next. Every step is split i
 
 **2R — Rework to one team per person (11–18 h).** Do this on a new branch `step-2-team-rework`, started from the current branch after committing it. Nothing in Steps 3–9 starts before 2R.8 is ticked.
 
-- [ ] **2R.1 Record the decisions (0.5–1 h).** Replace `docs/PLAN.md` with this file; in `docs/decisions.md` mark D1, D2, D17 and D28 superseded and add D29–D36 as one line each.
+- [x] **2R.1 Record the decisions (0.5–1 h).** Replace `docs/PLAN.md` with this file; in `docs/decisions.md` mark D1, D2, D17 and D28 superseded and add D29–D36 as one line each.
   *Done when:* an agent reading `docs/PLAN.md` and `docs/decisions.md` finds no multi-workspace instruction.
 - [ ] **2R.2 Database migration (1–2 h).** The "B" table of §4.1: `UNIQUE (user_id)` on memberships, the `ask_history` table, the action-item enum alignment (D36), and the owner-transfer and team-deletion checks. `drizzle-kit generate`, read the SQL, you run it against Neon. No user data exists, so no dump is needed, but still read the SQL (D25).
   *Done when:* the database integrity test shows 14 tables, a second membership for one user is rejected, an Ask-history row for a non-member is rejected, and a demote-then-promote of the owner inside one transaction succeeds.
