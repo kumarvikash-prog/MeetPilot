@@ -3,12 +3,21 @@ import type { RefreshResponse, ApiErrorResponse } from '../types/auth';
 export class ApiClientError extends Error {
   public status: number;
   public code: string;
+  public canReplace?: boolean;
+  public teamName?: string;
 
-  constructor(status: number, code: string, message: string) {
+  constructor(
+    status: number,
+    code: string,
+    message: string,
+    extra?: { canReplace?: boolean; teamName?: string },
+  ) {
     super(message);
     this.name = 'ApiClientError';
     this.status = status;
     this.code = code;
+    this.canReplace = extra?.canReplace;
+    this.teamName = extra?.teamName;
   }
 }
 
@@ -29,6 +38,7 @@ export function buildUrl(endpoint: string): string {
 let inMemoryAccessToken: string | null = null;
 let activeRefreshPromise: Promise<string | null> | null = null;
 let onAuthFailureCallback: (() => void) | null = null;
+let onNoTeamCallback: (() => void) | null = null;
 
 export const apiClient = {
   setAccessToken(token: string | null) {
@@ -41,6 +51,10 @@ export const apiClient = {
 
   setOnAuthFailure(callback: (() => void) | null) {
     onAuthFailureCallback = callback;
+  },
+
+  setOnNoTeam(callback: (() => void) | null) {
+    onNoTeamCallback = callback;
   },
 
   async request<T>(endpoint: string, config: RequestConfig = {}): Promise<T> {
@@ -79,6 +93,11 @@ export const apiClient = {
     const errorCode = errorData?.error?.code || 'API_ERROR';
     const errorMessage = errorData?.error?.message || response.statusText || 'An unexpected error occurred';
 
+    // Trigger onNoTeam callback when backend signals user has no team
+    if (response.status === 403 && errorCode === 'NO_TEAM' && onNoTeamCallback) {
+      onNoTeamCallback();
+    }
+
     // Refresh token once if access token is expired
     if (response.status === 401 && errorCode === 'TOKEN_EXPIRED' && !config._retry) {
       try {
@@ -100,7 +119,10 @@ export const apiClient = {
       }
     }
 
-    throw new ApiClientError(response.status, errorCode, errorMessage);
+    throw new ApiClientError(response.status, errorCode, errorMessage, {
+      canReplace: errorData?.error?.canReplace,
+      teamName: errorData?.error?.teamName,
+    });
   },
 
   async refreshSession(): Promise<string | null> {
@@ -158,8 +180,19 @@ export const apiClient = {
     });
   },
 
-  delete<T>(endpoint: string, config?: RequestConfig): Promise<T> {
-    return apiClient.request<T>(endpoint, { ...config, method: 'DELETE' });
+  delete<T>(endpoint: string, body?: unknown, config?: RequestConfig): Promise<T> {
+    let reqBody = body;
+    let reqConfig = config;
+    if (body && typeof body === 'object' && !('confirmName' in body) && ('headers' in body || 'signal' in body)) {
+      reqConfig = body as RequestConfig;
+      reqBody = undefined;
+    }
+    const isFormData = reqBody instanceof FormData;
+    return apiClient.request<T>(endpoint, {
+      ...reqConfig,
+      method: 'DELETE',
+      body: reqBody !== undefined ? (isFormData ? (reqBody as BodyInit) : JSON.stringify(reqBody)) : undefined,
+    });
   },
 
   upload<T>(endpoint: string, formData: FormData, config?: RequestConfig): Promise<T> {

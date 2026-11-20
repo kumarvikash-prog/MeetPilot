@@ -1,18 +1,48 @@
 import { createContext, useContext, useEffect, useState, useCallback, ReactNode } from 'react';
-import { User, AuthContextType, LoginCredentials, RegisterCredentials, AuthResponse } from '../types/auth';
+import {
+  User,
+  TeamInfo,
+  TeamRole,
+  UserProfileResponse,
+  AuthContextType,
+  LoginCredentials,
+  RegisterCredentials,
+  AuthResponse,
+} from '../types/auth';
 import { apiClient } from '../api/client';
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
+  const [team, setTeam] = useState<TeamInfo | null>(null);
+  const [role, setRole] = useState<TeamRole | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
 
   const clearAuth = useCallback(() => {
     setUser(null);
+    setTeam(null);
+    setRole(null);
     setAccessToken(null);
     apiClient.setAccessToken(null);
+  }, []);
+
+  const refreshProfile = useCallback(async (): Promise<UserProfileResponse | null> => {
+    try {
+      const data = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
+      setUser(data.user);
+      setTeam(data.team);
+      setRole(data.role);
+      return data;
+    } catch {
+      return null;
+    }
+  }, []);
+
+  const setTeamState = useCallback((newTeam: TeamInfo | null, newRole: TeamRole | null) => {
+    setTeam(newTeam);
+    setRole(newRole);
   }, []);
 
   useEffect(() => {
@@ -20,14 +50,22 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
       clearAuth();
     });
 
+    apiClient.setOnNoTeam(() => {
+      setTeam(null);
+      setRole(null);
+    });
+
     // Session restoration on initial application load
     const restoreSession = async () => {
       try {
         const token = await apiClient.refreshSession();
         if (token) {
-          const profile = await apiClient.get<{ user: User }>('/api/v1/auth/me');
-          setUser(profile.user);
+          apiClient.setAccessToken(token);
           setAccessToken(token);
+          const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
+          setUser(profile.user);
+          setTeam(profile.team);
+          setRole(profile.role);
         }
       } catch {
         clearAuth();
@@ -44,6 +82,11 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     apiClient.setAccessToken(data.accessToken);
     setAccessToken(data.accessToken);
     setUser(data.user);
+    // Source of truth for team membership is /api/v1/auth/me
+    const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
+    setUser(profile.user);
+    setTeam(profile.team);
+    setRole(profile.role);
   };
 
   const register = async (credentials: RegisterCredentials): Promise<void> => {
@@ -51,6 +94,10 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     apiClient.setAccessToken(data.accessToken);
     setAccessToken(data.accessToken);
     setUser(data.user);
+    const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
+    setUser(profile.user);
+    setTeam(profile.team);
+    setRole(profile.role);
   };
 
   const logout = async (): Promise<void> => {
@@ -67,12 +114,17 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     <AuthContext.Provider
       value={{
         user,
+        team,
+        role,
         accessToken,
         isAuthenticated: !!user && !!accessToken,
         isLoading,
+        hasTeam: !!team,
         login,
         register,
         logout,
+        refreshProfile,
+        setTeamState,
       }}
     >
       {children}
