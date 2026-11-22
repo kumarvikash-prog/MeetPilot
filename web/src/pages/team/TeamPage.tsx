@@ -94,6 +94,19 @@ export default function TeamPage() {
     }
   }, [isOwner, loadMembers, loadInvitations]);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        if (confirmRevokeTarget) setConfirmRevokeTarget(null);
+        if (isTransferModalOpen) setIsTransferModalOpen(false);
+        if (isDeleteModalOpen) setIsDeleteModalOpen(false);
+        if (isRenaming) setIsRenaming(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [confirmRevokeTarget, isTransferModalOpen, isDeleteModalOpen, isRenaming]);
+
   const handleStartRename = () => {
     if (!team) return;
     setRenameValue(team.name);
@@ -370,7 +383,7 @@ export default function TeamPage() {
                           {m.displayName || 'User'}
                         </span>
                         {isCurrentUser && (
-                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.2 rounded font-medium">
+                          <span className="text-[10px] bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded font-medium">
                             You
                           </span>
                         )}
@@ -605,14 +618,24 @@ export default function TeamPage() {
 
       {/* Confirmation Dialog for Revoking Invitation */}
       {confirmRevokeTarget && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-sm overflow-hidden p-5 space-y-4">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isRevoking) setConfirmRevokeTarget(null);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="revoke-modal-title"
+            className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-sm overflow-hidden p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 ease-out"
+          >
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Revoke Invitation?</h3>
+                <h3 id="revoke-modal-title" className="text-sm font-semibold text-slate-900">Revoke Invitation?</h3>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   Anyone who has received this link will no longer be able to use it to join the team. This action cannot be undone.
                 </p>
@@ -624,7 +647,7 @@ export default function TeamPage() {
                 type="button"
                 onClick={() => setConfirmRevokeTarget(null)}
                 disabled={isRevoking}
-                className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
               >
                 Cancel
               </button>
@@ -644,14 +667,24 @@ export default function TeamPage() {
 
       {/* Transfer Ownership Modal */}
       {isTransferModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-md overflow-hidden p-5 space-y-4">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isTransferring) setIsTransferModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="transfer-modal-title"
+            className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-md overflow-hidden p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 ease-out"
+          >
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                 <ArrowRightLeft className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Transfer Ownership</h3>
+                <h3 id="transfer-modal-title" className="text-sm font-semibold text-slate-900">Transfer Ownership</h3>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   Select a member to become the new Owner. You will be demoted to Member immediately.
                 </p>
@@ -689,7 +722,7 @@ export default function TeamPage() {
                   type="button"
                   onClick={() => setIsTransferModalOpen(false)}
                   disabled={isTransferring}
-                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
                 >
                   Cancel
                 </button>
@@ -709,14 +742,24 @@ export default function TeamPage() {
 
       {/* Delete Team Modal */}
       {isDeleteModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150">
-          <div className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-md overflow-hidden p-5 space-y-4">
+        <div
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !isDeleting) setIsDeleteModalOpen(false);
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-modal-title"
+            className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-md overflow-hidden p-5 space-y-4 animate-in fade-in zoom-in-95 duration-150 ease-out"
+          >
             <div className="flex items-start gap-3">
               <div className="w-8 h-8 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-4 h-4" />
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-slate-900">Delete Team Permanently</h3>
+                <h3 id="delete-modal-title" className="text-sm font-semibold text-slate-900">Delete Team Permanently</h3>
                 <p className="mt-1 text-xs text-slate-500 leading-relaxed">
                   This will permanently delete <strong className="text-slate-800">{team?.name}</strong>. This action cannot be undone.
                 </p>
@@ -751,7 +794,7 @@ export default function TeamPage() {
                   type="button"
                   onClick={() => setIsDeleteModalOpen(false)}
                   disabled={isDeleting}
-                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
                 >
                   Cancel
                 </button>

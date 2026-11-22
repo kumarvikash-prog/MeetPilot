@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import {
@@ -23,6 +23,16 @@ export default function AppLayout() {
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
+
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && mobileMenuOpen) {
+        setMobileMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
   const handleLogout = async () => {
     setIsLoggingOut(true);
@@ -72,7 +82,7 @@ export default function AppLayout() {
                   {team?.name || 'My Team'}
                 </span>
                 <span
-                  className={`text-[10px] font-medium px-1.5 py-0.2 rounded ${
+                  className={`text-[10px] font-medium px-1.5 py-0.5 rounded ${
                     role === 'owner'
                       ? 'bg-indigo-100 text-indigo-700'
                       : 'bg-slate-200 text-slate-600'

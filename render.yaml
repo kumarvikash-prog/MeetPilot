@@ -60,8 +60,6 @@ services:
     envVars:
       - key: NODE_ENV
         value: production
-      - key: PORT
-        value: 10000
       - key: DATABASE_URL
         sync: false # Set in Render Dashboard: Neon pooled connection string with ?sslmode=require
       - key: DATABASE_URL_DIRECT
@@ -75,10 +73,7 @@ services:
       - key: APP_BASE_URL
         sync: false # Set in Render Dashboard: URL of the React Static Site (e.g. https://meetpilot-web.onrender.com)
       - key: AI_SERVICE_URL
-        fromService:
-          type: web
-          name: meetpilot-ai
-          property: host
+        sync: false # Set in Render Dashboard: public HTTPS URL e.g. https://meetpilot-ai.onrender.com (Render Free Tier uses public HTTPS with X-AI-Key)
       - key: AI_SERVICE_KEY
         sync: false # Set in Render Dashboard: Must match AI_SERVICE_KEY on meetpilot-ai
       - key: MAX_UPLOAD_BYTES

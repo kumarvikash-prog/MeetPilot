@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient, ApiClientError } from '../../api/client';
 import { CreatedInvitation } from '../../types/workspace';
@@ -16,6 +16,17 @@ export default function CreateInviteModal({ isOpen, onClose, onInviteCreated }: 
   const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        handleClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -61,20 +72,33 @@ export default function CreateInviteModal({ isOpen, onClose, onInviteCreated }: 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150">
-      <div className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-md overflow-hidden">
+    <div
+      onClick={(e) => {
+        if (e.target === e.currentTarget) handleClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-150"
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="invite-modal-title"
+        className="bg-white border border-slate-200 rounded-lg shadow-lg w-full max-w-md overflow-hidden animate-in fade-in zoom-in-95 duration-150 ease-out"
+      >
         {/* Header */}
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50/50 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <div className="w-6 h-6 rounded bg-indigo-50 text-indigo-600 flex items-center justify-center">
               <Link2 className="w-3.5 h-3.5" />
             </div>
-            <h2 className="text-xs font-semibold text-slate-900">Invite Team Member</h2>
+            <h2 id="invite-modal-title" className="text-xs font-semibold text-slate-900">
+              Invite Team Member
+            </h2>
           </div>
           <button
             type="button"
             onClick={handleClose}
-            className="text-slate-400 hover:text-slate-600 p-1 rounded transition-colors"
+            className="text-slate-400 hover:text-slate-600 p-1 rounded transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
+            aria-label="Close dialog"
           >
             <X className="w-4 h-4" />
           </button>

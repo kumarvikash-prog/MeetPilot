@@ -205,7 +205,7 @@ export default function AcceptInvitePage() {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
         <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg space-y-4">
+          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg space-y-4 animate-in fade-in zoom-in-95 duration-150 ease-out">
             <div className="flex items-start gap-3">
               <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
                 <AlertTriangle className="w-5 h-5" />
@@ -246,7 +246,7 @@ export default function AcceptInvitePage() {
                   type="button"
                   onClick={() => navigate('/meetings')}
                   disabled={isReplacing}
-                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 transition-colors"
+                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
                 >
                   Keep My Team
                 </button>
