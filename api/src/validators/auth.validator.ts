@@ -8,7 +8,7 @@ export const registerSchema = z.object({
     .email('Invalid email address'),
   password: z
     .string()
-    .min(10, 'Password must be at least 10 characters long'),
+    .min(8, 'Password must be at least 8 characters long'),
   displayName: z
     .string()
     .trim()

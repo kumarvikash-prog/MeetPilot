@@ -6,8 +6,10 @@ import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config } from './config.js';
 import { authRouter } from './routes/auth.routes.js';
-import { workspaceRouter, invitationRouter } from './routes/workspace.routes.js';
-import { AppError, formatErrorResponse } from './utils/errors.js';
+import { teamRouter } from './routes/team.routes.js';
+import { invitationRouter } from './routes/invitation.routes.js';
+import { AiHealthService } from './services/ai-health.service.js';
+import { AppError, AlreadyInTeamError, formatErrorResponse } from './utils/errors.js';
 
 const app = express();
 
@@ -29,15 +31,46 @@ app.get('/api/health', (_req, res) => {
   res.status(200).json({ status: 'ok', service: 'meetpilot-api' });
 });
 
+// Downstream AI Service health integration (Step 1.5, Decision D24)
+app.get('/health/ai', async (_req, res) => {
+  const result = await AiHealthService.checkHealth();
+  const httpStatus = result.status === 'healthy' ? 200 : result.status === 'unreachable' ? 503 : 502;
+  res.status(httpStatus).json({
+    status: result.status === 'healthy' ? 'ok' : 'error',
+    service: 'meetpilot-api',
+    aiService: result,
+  });
+});
+
+app.get('/api/health/ai', async (_req, res) => {
+  const result = await AiHealthService.checkHealth();
+  const httpStatus = result.status === 'healthy' ? 200 : result.status === 'unreachable' ? 503 : 502;
+  res.status(httpStatus).json({
+    status: result.status === 'healthy' ? 'ok' : 'error',
+    service: 'meetpilot-api',
+    aiService: result,
+  });
+});
+
 // Authentication routes (Step 2, Order 1)
 app.use('/api/v1/auth', authRouter);
 
-// Workspace & Invitation routes (Step 2, Order 3)
-app.use('/api/v1/workspaces', workspaceRouter);
+// Team & Invitation routes (Step 2R, Phase 2)
+app.use('/api/v1/team', teamRouter);
 app.use('/api/v1/invitations', invitationRouter);
 
 // Standardized error handler
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  if (err instanceof AlreadyInTeamError) {
+    res.status(err.statusCode).json(
+      formatErrorResponse(err.code, err.message, {
+        canReplace: err.canReplace,
+        teamName: err.teamName,
+      }),
+    );
+    return;
+  }
+
   if (err instanceof AppError) {
     res.status(err.statusCode).json(formatErrorResponse(err.code, err.message));
     return;
@@ -49,7 +82,7 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 if (config.NODE_ENV !== 'test') {
-  app.listen(config.PORT, () => {
+  app.listen(config.PORT, '0.0.0.0', () => {
     console.log(`MeetPilot API listening on port ${config.PORT}`);
   });
 }

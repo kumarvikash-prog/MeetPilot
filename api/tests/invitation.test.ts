@@ -15,6 +15,8 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
   let regularMember: { id: string; email: string; token: string };
   let nonMemberUser: { id: string; email: string; token: string };
 
+  let isolatedOwnerUser: { id: string; email: string; token: string };
+
   let testWorkspaceId: string;
   let isolatedWorkspaceId: string;
   const createdWorkspaceIds: string[] = [];
@@ -23,7 +25,7 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
     const passwordHash = await PasswordService.hash('SecurePassword123!');
 
     // Create test users
-    const [uOwner, uCand1, uCand2, uMember, uNonMember] = await db
+    const [uOwner, uCand1, uCand2, uMember, uNonMember, uIsolatedOwner] = await db
       .insert(users)
       .values([
         {
@@ -49,6 +51,11 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
         {
           email: `${testRunId}-outsider@example.com`,
           displayName: 'Non Member Outsider',
+          passwordHash,
+        },
+        {
+          email: `${testRunId}-isolated-owner@example.com`,
+          displayName: 'Isolated Owner',
           passwordHash,
         },
       ])
@@ -79,6 +86,11 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
       email: uNonMember.email,
       token: await JwtService.signAccessToken(uNonMember.id),
     };
+    isolatedOwnerUser = {
+      id: uIsolatedOwner.id,
+      email: uIsolatedOwner.email,
+      token: await JwtService.signAccessToken(uIsolatedOwner.id),
+    };
 
     // Create primary workspace
     const [ws1] = await db
@@ -96,7 +108,7 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
     isolatedWorkspaceId = ws2.id;
     createdWorkspaceIds.push(isolatedWorkspaceId);
 
-    // Assign ownerUser as owner of testWorkspaceId
+    // Assign memberships with one-person-one-team invariant (wm_user_id_unique)
     await db.insert(workspaceMemberships).values([
       {
         workspaceId: testWorkspaceId,
@@ -110,7 +122,7 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
       },
       {
         workspaceId: isolatedWorkspaceId,
-        userId: ownerUser.id,
+        userId: isolatedOwnerUser.id,
         role: 'owner',
       },
     ]);
@@ -128,9 +140,9 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
   // Test 1 — Simultaneous Acceptance (Concurrency Race-Condition Safety)
   // -------------------------------------------------------------------------
   it('Test 1 — Simultaneous acceptance: only one of two concurrent requests claims the invitation', async () => {
-    // Create one valid single-use invitation
+    // Create one valid single-use invitation via team routes
     const createRes = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     expect(createRes.status).toBe(201);
@@ -200,7 +212,7 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
     const freshToken = await JwtService.signAccessToken(freshUser.id);
 
     const createRes = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     const rawToken = createRes.body.invitation.invitationUrl.split('/invite/')[1];
@@ -213,14 +225,33 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
 
     expect(firstRes.status).toBe(200);
 
-    // Second sequential attempt with same token fails
-    const secondRes = await request(app)
+    // Second sequential attempt by same user fails with 409 ALREADY_IN_TEAM (D29, D30)
+    const secondResSameUser = await request(app)
       .post('/api/v1/invitations/accept')
       .set('Authorization', `Bearer ${freshToken}`)
       .send({ token: rawToken });
 
-    expect(secondRes.status).toBe(400);
-    expect(secondRes.body.error.message).toMatch(/already been accepted/i);
+    expect(secondResSameUser.status).toBe(409);
+    expect(secondResSameUser.body.error.code).toBe('ALREADY_IN_TEAM');
+
+    // Attempt by a different user without a team fails with 400 (already accepted)
+    const [anotherFreshUser] = await db
+      .insert(users)
+      .values({
+        email: `${testRunId}-another-${Date.now()}@example.com`,
+        displayName: 'Another Fresh User',
+        passwordHash: 'dummy-hash',
+      })
+      .returning();
+    const anotherFreshToken = await JwtService.signAccessToken(anotherFreshUser.id);
+
+    const secondResOtherUser = await request(app)
+      .post('/api/v1/invitations/accept')
+      .set('Authorization', `Bearer ${anotherFreshToken}`)
+      .send({ token: rawToken });
+
+    expect(secondResOtherUser.status).toBe(400);
+    expect(secondResOtherUser.body.error.message).toMatch(/already been accepted/i);
 
     // Verify no duplicate membership exists in DB
     const memberships = await db
@@ -240,15 +271,15 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
   // -------------------------------------------------------------------------
   it('Test 3 — Revoked invitation: owner revokes an invitation, subsequent acceptance is rejected', async () => {
     const createRes = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     const rawToken = createRes.body.invitation.invitationUrl.split('/invite/')[1];
     const invId = createRes.body.invitation.id;
 
-    // Owner revokes it
+    // Owner revokes it via /api/v1/team/invitations/:id
     const revokeRes = await request(app)
-      .delete(`/api/v1/workspaces/${testWorkspaceId}/invitations/${invId}`)
+      .delete(`/api/v1/team/invitations/${invId}`)
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     expect(revokeRes.status).toBe(200);
@@ -319,9 +350,9 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
       .returning();
     const spoofToken = await JwtService.signAccessToken(spoofTestUser.id);
 
-    // Create an invitation for testWorkspaceId
+    // Create an invitation for testWorkspaceId via team routes
     const createRes = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     const rawToken = createRes.body.invitation.invitationUrl.split('/invite/')[1];
@@ -367,48 +398,54 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
   });
 
   // -------------------------------------------------------------------------
-  // Test 7 — Unauthorized Operations & Non-Member 404 Privacy
+  // Test 7 — Unauthorized Operations & Non-Member 403 NO_TEAM Privacy
   // -------------------------------------------------------------------------
-  it('Test 7 — Unauthorized operations: member gets 403, non-member gets 404, unauthenticated gets 401', async () => {
+  it('Test 7 — Unauthorized operations: member gets 403 FORBIDDEN, user without team gets 403 NO_TEAM, unauth gets 401', async () => {
     // 1. Regular member cannot create invitation (403 FORBIDDEN)
     const memberCreate = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${regularMember.token}`);
     expect(memberCreate.status).toBe(403);
     expect(memberCreate.body.error.code).toBe('FORBIDDEN');
 
     // 2. Regular member cannot list invitations (403 FORBIDDEN)
     const memberList = await request(app)
-      .get(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .get('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${regularMember.token}`);
     expect(memberList.status).toBe(403);
     expect(memberList.body.error.code).toBe('FORBIDDEN');
 
     // 3. Regular member cannot revoke invitation (403 FORBIDDEN)
     const memberRevoke = await request(app)
-      .delete(`/api/v1/workspaces/${testWorkspaceId}/invitations/00000000-0000-0000-0000-000000000000`)
+      .delete('/api/v1/team/invitations/00000000-0000-0000-0000-000000000000')
       .set('Authorization', `Bearer ${regularMember.token}`);
     expect(memberRevoke.status).toBe(403);
     expect(memberRevoke.body.error.code).toBe('FORBIDDEN');
 
-    // 4. Non-member receives 404 NOT_FOUND on workspace-scoped routes (existence privacy)
+    // 4. Non-member (user without team) receives 403 NO_TEAM on team-scoped routes (Step 2R.3)
     const nonMemberCreate = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${nonMemberUser.token}`);
-    expect(nonMemberCreate.status).toBe(404);
-    expect(nonMemberCreate.body.error.code).toBe('NOT_FOUND');
+    expect(nonMemberCreate.status).toBe(403);
+    expect(nonMemberCreate.body.error.code).toBe('NO_TEAM');
 
     const nonMemberList = await request(app)
-      .get(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .get('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${nonMemberUser.token}`);
-    expect(nonMemberList.status).toBe(404);
-    expect(nonMemberList.body.error.code).toBe('NOT_FOUND');
+    expect(nonMemberList.status).toBe(403);
+    expect(nonMemberList.body.error.code).toBe('NO_TEAM');
 
     const nonMemberRevoke = await request(app)
-      .delete(`/api/v1/workspaces/${testWorkspaceId}/invitations/00000000-0000-0000-0000-000000000000`)
+      .delete('/api/v1/team/invitations/00000000-0000-0000-0000-000000000000')
       .set('Authorization', `Bearer ${nonMemberUser.token}`);
-    expect(nonMemberRevoke.status).toBe(404);
-    expect(nonMemberRevoke.body.error.code).toBe('NOT_FOUND');
+    expect(nonMemberRevoke.status).toBe(403);
+    expect(nonMemberRevoke.body.error.code).toBe('NO_TEAM');
+
+    // Legacy workspace routes return 404 NOT_FOUND
+    const legacyRes = await request(app)
+      .get(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .set('Authorization', `Bearer ${ownerUser.token}`);
+    expect(legacyRes.status).toBe(404);
 
     // 5. Unauthenticated user cannot accept invitation (401 UNAUTHENTICATED)
     const unauthAccept = await request(app)
@@ -434,7 +471,7 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
 
     // Create an invitation
     const createRes = await request(app)
-      .post(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .post('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     const rawToken = createRes.body.invitation.invitationUrl.split('/invite/')[1];
@@ -492,7 +529,7 @@ describe('Invitation System & Concurrency Tests (Step 2, Order 5)', () => {
   // -------------------------------------------------------------------------
   it('Requirement 3.B: listInvitations includes creator details (id, email, displayName) and timestamps', async () => {
     const listRes = await request(app)
-      .get(`/api/v1/workspaces/${testWorkspaceId}/invitations`)
+      .get('/api/v1/team/invitations')
       .set('Authorization', `Bearer ${ownerUser.token}`);
 
     expect(listRes.status).toBe(200);

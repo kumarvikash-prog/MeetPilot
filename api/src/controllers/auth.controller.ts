@@ -77,8 +77,8 @@ export class AuthController {
         throw new UnauthenticatedError('User ID not established in request');
       }
 
-      const user = await AuthService.me(req.userId);
-      res.status(200).json({ user });
+      const result = await AuthService.me(req.userId);
+      res.status(200).json(result);
     } catch (err: unknown) {
       next(err);
     }

@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { db } from '../db/index.js';
-import { users } from '../db/schema.js';
+import { users, workspaces, workspaceMemberships } from '../db/schema.js';
 import { PasswordService } from './password.service.js';
 import { JwtService } from './jwt.service.js';
 import { TokenService } from './token.service.js';
@@ -12,6 +12,12 @@ export interface UserResponse {
   email: string;
   displayName: string;
   createdAt: Date;
+}
+
+export interface MeResponse {
+  user: UserResponse;
+  team: { id: string; name: string; createdAt?: Date | string } | null;
+  role: 'owner' | 'member' | null;
 }
 
 export interface AuthResult {
@@ -130,7 +136,7 @@ export class AuthService {
     }
   }
 
-  static async me(userId: string): Promise<UserResponse> {
+  static async me(userId: string): Promise<MeResponse> {
     const [user] = await db
       .select({
         id: users.id,
@@ -146,6 +152,28 @@ export class AuthService {
       throw new UnauthenticatedError('User not found');
     }
 
-    return user;
+    const [membership] = await db
+      .select({
+        teamId: workspaces.id,
+        teamName: workspaces.name,
+        role: workspaceMemberships.role,
+        createdAt: workspaces.createdAt,
+      })
+      .from(workspaceMemberships)
+      .innerJoin(workspaces, eq(workspaceMemberships.workspaceId, workspaces.id))
+      .where(eq(workspaceMemberships.userId, userId))
+      .limit(1);
+
+    return {
+      user,
+      team: membership
+        ? {
+            id: membership.teamId,
+            name: membership.teamName,
+            createdAt: membership.createdAt,
+          }
+        : null,
+      role: membership ? (membership.role as 'owner' | 'member') : null,
+    };
   }
 }

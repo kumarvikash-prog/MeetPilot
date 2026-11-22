@@ -1,20 +1,23 @@
-export type WorkspaceRole = 'owner' | 'member';
+export type TeamRole = 'owner' | 'member';
+export type WorkspaceRole = TeamRole;
 
-export interface Workspace {
+export interface Team {
   id: string;
   name: string;
-  role: WorkspaceRole;
+  role: TeamRole;
   createdAt: string;
-  updatedAt: string;
+  updatedAt?: string;
 }
+export type Workspace = Team;
 
-export interface WorkspaceMember {
+export interface TeamMember {
   id: string;
   displayName: string;
   email: string;
-  role: WorkspaceRole;
+  role: TeamRole;
   joinedAt: string;
 }
+export type WorkspaceMember = TeamMember;
 
 export interface InvitationMetadata {
   id: string;
@@ -36,15 +39,4 @@ export interface CreatedInvitation {
   id: string;
   invitationUrl: string;
   expiresAt: string;
-}
-
-export interface WorkspaceContextType {
-  workspaces: Workspace[];
-  currentWorkspace: Workspace | null;
-  isLoading: boolean;
-  error: string | null;
-  selectWorkspace: (workspaceId: string) => void;
-  createWorkspace: (name: string) => Promise<Workspace>;
-  renameWorkspace: (workspaceId: string, name: string) => Promise<void>;
-  refreshWorkspaces: () => Promise<void>;
 }

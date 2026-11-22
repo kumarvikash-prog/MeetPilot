@@ -32,8 +32,8 @@ export default function RegisterPage() {
       setError('Please enter your email address');
       return;
     }
-    if (password.length < 10) {
-      setError('Password must be at least 10 characters long');
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters long');
       return;
     }
 
@@ -136,16 +136,16 @@ export default function RegisterPage() {
                   type="password"
                   autoComplete="new-password"
                   required
-                  minLength={10}
+                  minLength={8}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   disabled={isSubmitting}
                   className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                  placeholder="At least 10 characters"
+                  placeholder="At least 8 characters"
                 />
               </div>
               <p className="mt-1 text-[11px] text-slate-500">
-                Must be at least 10 characters long.
+                Must be at least 8 characters long.
               </p>
             </div>
 

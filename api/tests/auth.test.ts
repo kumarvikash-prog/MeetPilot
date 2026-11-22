@@ -89,7 +89,7 @@ describe('Authentication Backend (Step 2, Order 1)', () => {
       expect(storedUser!.passwordHash).toMatch(/^\$argon2id\$/);
     });
 
-    it('rejects passwords shorter than 10 characters with 400 VALIDATION_ERROR', async () => {
+    it('rejects passwords shorter than 8 characters with 400 VALIDATION_ERROR', async () => {
       const res = await request(app)
         .post('/api/v1/auth/register')
         .send({
@@ -102,7 +102,25 @@ describe('Authentication Backend (Step 2, Order 1)', () => {
       expect(res.body.error).toMatchObject({
         code: 'VALIDATION_ERROR',
       });
-      expect(res.body.error.message).toContain('10 characters');
+      expect(res.body.error.message).toContain('8 characters');
+    });
+
+    it('accepts passwords with exactly 8 characters', async () => {
+      const email = createTestEmail('eight-char-pwd');
+      const res = await request(app)
+        .post('/api/v1/auth/register')
+        .send({
+          email,
+          password: '8charPwd',
+          displayName: defaultDisplayName,
+        });
+
+      expect(res.status).toBe(201);
+      expect(res.body).toHaveProperty('accessToken');
+      expect(res.body.user).toMatchObject({
+        email,
+        displayName: defaultDisplayName,
+      });
     });
 
     it('rejects invalid email formats with 400 VALIDATION_ERROR', async () => {

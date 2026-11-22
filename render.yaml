@@ -1,0 +1,97 @@
+# ==============================================================================
+# MeetPilot Render Blueprint (Infrastructure-as-Code)
+# Target Platform: Render (Free Tier Compatible)
+# Architecture: React (Static) → Express (Web) → FastAPI (Web) + Neon PostgreSQL
+#
+# NOTE: All secrets are configured with sync: false and must be provided
+# manually in the Render Dashboard upon initial service creation.
+# ==============================================================================
+
+services:
+  # ----------------------------------------------------------------------------
+  # 1. FastAPI AI Service (Stateless Python Service)
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: meetpilot-ai
+    runtime: python
+    region: oregon
+    plan: free
+    rootDir: ai
+    buildCommand: uv sync --frozen --no-dev
+    startCommand: uv run uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.0
+      - key: DOCS_ENABLED
+        value: 'false'
+      - key: AI_SERVICE_KEY
+        sync: false # Set in Render Dashboard: min 32-char secret matching Express AI_SERVICE_KEY
+      - key: GEMINI_API_KEY
+        sync: false # Set in Render Dashboard: Google Gemini API Key
+      - key: GEMINI_MODEL
+        value: gemini-2.5-flash
+      - key: GEMINI_EMBEDDING_MODEL
+        value: gemini-embedding-001
+      - key: EMBEDDING_DIMENSIONS
+        value: '1536'
+      - key: SIMILARITY_THRESHOLD
+        value: '0.65'
+      - key: CHUNK_TOKENS
+        value: '600'
+      - key: CHUNK_OVERLAP_TOKENS
+        value: '100'
+      - key: MAX_REQUEST_BYTES
+        value: '10485760'
+      - key: AI_RATE_LIMIT_PER_MINUTE
+        value: '60'
+
+  # ----------------------------------------------------------------------------
+  # 2. Express Backend API (Node.js Service)
+  # ----------------------------------------------------------------------------
+  - type: web
+    name: meetpilot-api
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter meetpilot-api build
+    startCommand: pnpm --filter meetpilot-api start
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false # Set in Render Dashboard: Neon pooled connection string with ?sslmode=require
+      - key: DATABASE_URL_DIRECT
+        sync: false # Set in Render Dashboard: Neon direct connection string
+      - key: JWT_SECRET
+        sync: false # Set in Render Dashboard: min 32 random characters (Decision D3)
+      - key: JWT_ACCESS_TTL_MINUTES
+        value: '15'
+      - key: REFRESH_TTL_DAYS
+        value: '30'
+      - key: APP_BASE_URL
+        sync: false # Set in Render Dashboard: URL of the React Static Site (e.g. https://meetpilot-web.onrender.com)
+      - key: AI_SERVICE_URL
+        sync: false # Set in Render Dashboard: public HTTPS URL e.g. https://meetpilot-ai.onrender.com (Render Free Tier uses public HTTPS with X-AI-Key)
+      - key: AI_SERVICE_KEY
+        sync: false # Set in Render Dashboard: Must match AI_SERVICE_KEY on meetpilot-ai
+      - key: MAX_UPLOAD_BYTES
+        value: '5242880'
+      - key: MAX_TRANSCRIPT_TOKENS
+        value: '100000'
+
+  # ----------------------------------------------------------------------------
+  # 3. React Frontend (Static Site with SPA Client-Side Routing)
+  # ----------------------------------------------------------------------------
+  - type: static
+    name: meetpilot-web
+    buildCommand: pnpm install --frozen-lockfile && pnpm --filter meetpilot-web build
+    staticPublishPath: web/dist
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    envVars:
+      - key: VITE_API_BASE_URL
+        sync: false # Set in Render Dashboard: URL of Express API (e.g. https://meetpilot-api.onrender.com)
