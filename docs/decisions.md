@@ -4,7 +4,7 @@ One line per non-obvious decision an agent or developer makes ("Chose X over Y b
 
 - D1: Superseded by D29. (Was: a user can belong to several workspaces.) Roles stay: Owner and Member, exactly one owner per team.
 - D2: Superseded by D29. (Was: the workspace ID is in the URL.) The team is never in the URL; Express finds it from the caller's membership.
-- D3: Authentication uses a 15-minute HS256 JWT access token (jose, memory-only in SPA, identity claims only) plus a 30-day revocable refresh token (32 random bytes as HttpOnly/Secure/SameSite=Strict cookie scoped to /api/v1/auth, SHA-256 hash in refresh_tokens table) with Argon2id password hashing.
+- D3: Authentication uses a 15-minute HS256 JWT access token (jose, memory-only in SPA, identity claims only) plus a 30-day revocable refresh token (32 random bytes as HttpOnly/Secure/SameSite=Strict cookie scoped to /api/v1/auth, SHA-256 hash in refresh_tokens table) with Argon2id password hashing (minimum 8 characters).
 - D4: Task rules per §5.1: Owner creates tasks for any member, Member for themselves only; every task has an assignee.
 - D5: Task deletion (one rule): Owner can delete any task; Member can delete only a task they created and that is still assigned to them.
 - D6: Invitations are bearer links with SHA-256 token hash storage, 48-hour expiration, and single-use acceptance without email matching.
