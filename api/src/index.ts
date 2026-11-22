@@ -1,4 +1,6 @@
 import './config.js'; // Fail fast: validates all required env vars before anything else
+import path from 'path';
+import fs from 'fs';
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
 import helmet from 'helmet';
@@ -11,9 +13,28 @@ import { invitationRouter } from './routes/invitation.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
 import { AppError, AlreadyInTeamError, formatErrorResponse } from './utils/errors.js';
 
+// Resolved safely from the compiled application location (works from api/dist and api/src)
+const clientDistPath = path.resolve(__dirname, '../../web/dist');
+const indexPath = path.join(clientDistPath, 'index.html');
+
 const app = express();
 
-app.use(helmet());
+app.use(
+  helmet({
+    contentSecurityPolicy: {
+      directives: {
+        defaultSrc: ["'self'"],
+        scriptSrc: ["'self'"],
+        styleSrc: ["'self'", "'unsafe-inline'"],
+        imgSrc: ["'self'", 'data:', 'blob:'],
+        connectSrc: ["'self'"],
+        fontSrc: ["'self'", 'data:'],
+        objectSrc: ["'none'"],
+        upgradeInsecureRequests: [],
+      },
+    },
+  }),
+);
 app.use(
   cors({
     origin: config.APP_BASE_URL,
@@ -58,6 +79,30 @@ app.use('/api/v1/auth', authRouter);
 // Team & Invitation routes (Step 2R, Phase 2)
 app.use('/api/v1/team', teamRouter);
 app.use('/api/v1/invitations', invitationRouter);
+
+// Unknown API routes must return 404 JSON, never the SPA HTML
+app.all(['/api', '/api/*'], (_req: Request, res: Response) => {
+  res.status(404).json(formatErrorResponse('NOT_FOUND', 'API endpoint not found'));
+});
+
+// Serve static assets from the React production build if present
+if (fs.existsSync(clientDistPath)) {
+  app.use(express.static(clientDistPath));
+}
+
+// SPA fallback: any other GET request serves index.html for client-side routing
+app.get('*', (_req: Request, res: Response, next: NextFunction) => {
+  if (fs.existsSync(indexPath)) {
+    res.sendFile(indexPath);
+  } else {
+    next();
+  }
+});
+
+// Catch-all 404 for unmatched non-GET requests or missing frontend build
+app.use((_req: Request, res: Response) => {
+  res.status(404).json(formatErrorResponse('NOT_FOUND', 'Not found'));
+});
 
 // Standardized error handler
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
