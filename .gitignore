@@ -60,3 +60,10 @@ api/tests/
 !.agents/skills/.gitkeep
 skills-lock.json
 .codex/
+
+# Test directories
+tests/
+**/tests/
+__tests__/
+**/__tests__/
+api/tests/
