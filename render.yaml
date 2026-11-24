@@ -1,7 +1,7 @@
 # ==============================================================================
 # MeetPilot Render Blueprint (Infrastructure-as-Code)
 # Target Platform: Render (Free Tier Compatible)
-# Architecture: React (Static) → Express (Web) → FastAPI (Web) + Neon PostgreSQL
+# Architecture: Express (Web Service serving React + API) → FastAPI (Web) + Neon PostgreSQL
 #
 # NOTE: All secrets are configured with sync: false and must be provided
 # manually in the Render Dashboard upon initial service creation.
@@ -47,10 +47,10 @@ services:
         value: '60'
 
   # ----------------------------------------------------------------------------
-  # 2. Express Backend API (Node.js Service)
+  # 2. Combined Express Web Service (Serving React Frontend + API)
   # ----------------------------------------------------------------------------
   - type: web
-    name: meetpilot-api
+    name: meetpilot
     runtime: node
     region: oregon
     plan: free
@@ -71,7 +71,7 @@ services:
       - key: REFRESH_TTL_DAYS
         value: '30'
       - key: APP_BASE_URL
-        sync: false # Set in Render Dashboard: URL of the React Static Site (e.g. https://meetpilot-web.onrender.com)
+        sync: false # Set in Render Dashboard: public URL of this combined service (e.g. https://meetpilot.onrender.com)
       - key: AI_SERVICE_URL
         sync: false # Set in Render Dashboard: public HTTPS URL e.g. https://meetpilot-ai.onrender.com (Render Free Tier uses public HTTPS with X-AI-Key)
       - key: AI_SERVICE_KEY
@@ -80,18 +80,11 @@ services:
         value: '5242880'
       - key: MAX_TRANSCRIPT_TOKENS
         value: '100000'
-
-  # ----------------------------------------------------------------------------
-  # 3. React Frontend (Static Site with SPA Client-Side Routing)
-  # ----------------------------------------------------------------------------
-  - type: static
-    name: meetpilot-web
-    buildCommand: pnpm install --frozen-lockfile && pnpm --filter meetpilot-web build
-    staticPublishPath: web/dist
-    routes:
-      - type: rewrite
-        source: /*
-        destination: /index.html
-    envVars:
-      - key: VITE_API_BASE_URL
-        sync: false # Set in Render Dashboard: URL of Express API (e.g. https://meetpilot-api.onrender.com)
+      - key: R2_ACCOUNT_ID
+        sync: false # Set in Render Dashboard: Cloudflare Account ID for R2 storage
+      - key: R2_ACCESS_KEY_ID
+        sync: false # Set in Render Dashboard: Cloudflare R2 Access Key ID
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false # Set in Render Dashboard: Cloudflare R2 Secret Access Key
+      - key: R2_BUCKET
+        sync: false # Set in Render Dashboard: Cloudflare R2 private bucket name
