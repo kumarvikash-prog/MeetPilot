@@ -301,7 +301,7 @@ Do the steps in order and verify each one before the next. Every step is split i
   *Done when:* every row of the §5.1 task rules passes a table-driven test (owner vs member, own vs other).
 - [x] **3.2 Task routes (2–3 h).** Create, list (filters `status` and `assignee`, `assignee=me`, `limit`/`offset`), update, delete, all scoped by the caller's team.
   *Done when:* each route works from a REST client and refuses what §5.1 refuses.
-- [ ] **3.3 Integrity check (0.5–1 h).** A task without an assignee, or assigned to someone outside the team, is rejected by the database.
+- [x] **3.3 Integrity check (0.5–1 h).** A task without an assignee, or assigned to someone outside the team, is rejected by the database.
   *Done when:* the integrity test proves both rejections.
 - [ ] **3.4 Task list UI (3–4 h).** One list with the two filters and an "assigned to me" toggle, status shown clearly, empty and error states. No board, no drawer.
   *Done when:* the list matches the API for both roles and filters work.

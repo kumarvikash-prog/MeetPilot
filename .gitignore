@@ -48,6 +48,13 @@ pnpm-debug.log*
 # Personal & scratch files
 Personal_docs/
 
+# Test directories
+tests/
+**/tests/
+__tests__/
+**/__tests__/
+api/tests/
+
 # Agent skills & local agent configuration
 .agents/skills/*
 !.agents/skills/.gitkeep
