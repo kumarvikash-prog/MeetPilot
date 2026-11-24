@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "lint": "eslint src/",
-    "test": "node --experimental-strip-types src/api/client.test.ts && node --experimental-strip-types src/api/workspace.test.ts"
+    "test": "node --experimental-strip-types src/tests/client.test.ts && node --experimental-strip-types src/tests/workspace.test.ts && node --experimental-strip-types src/tests/tasks.test.ts"
   },
   "dependencies": {
     "clsx": "^2.1.1",

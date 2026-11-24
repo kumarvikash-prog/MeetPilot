@@ -1,65 +1,169 @@
-import { useState } from 'react';
-import { CheckSquare, Plus } from 'lucide-react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { useAuth } from '../../context/AuthContext.tsx';
+import { tasksApi } from '../../api/tasks.ts';
+import type { Task, TaskStatus } from '../../types/task.ts';
+import type { TeamMember } from '../../types/workspace.ts';
 
-const statusTabs = [
-  { id: 'all', label: 'All Tasks' },
-  { id: 'todo', label: 'To Do' },
-  { id: 'in_progress', label: 'In Progress' },
-  { id: 'completed', label: 'Completed' },
-];
+import { TaskPageHeader } from '../../components/tasks/TaskPageHeader.tsx';
+import { TaskFiltersBar } from '../../components/tasks/TaskFiltersBar.tsx';
+import { TaskList } from '../../components/tasks/TaskList.tsx';
+import { TaskListSkeleton } from '../../components/tasks/TaskListSkeleton.tsx';
+import { TaskEmptyState } from '../../components/tasks/TaskEmptyState.tsx';
+import { TaskErrorState } from '../../components/tasks/TaskErrorState.tsx';
+import { TaskPagination } from '../../components/tasks/TaskPagination.tsx';
+
+const PAGE_LIMIT = 20;
 
 export default function TasksPage() {
-  const [activeTab, setActiveTab] = useState('all');
+  const { role, team } = useAuth();
+
+  const [status, setStatus] = useState<TaskStatus | 'all'>('all');
+  const [assignee, setAssignee] = useState<string>('all');
+  const [offset, setOffset] = useState<number>(0);
+
+  const [tasks, setTasks] = useState<Task[]>([]);
+  const [total, setTotal] = useState<number>(0);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
+
+  const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const abortControllerRef = useRef<AbortController | null>(null);
+
+  // Load team members for the assignee dropdown filter
+  useEffect(() => {
+    let isMounted = true;
+    const fetchMembers = async () => {
+      try {
+        const members = await tasksApi.getTeamMembers();
+        if (isMounted) {
+          setTeamMembers(members);
+        }
+      } catch {
+        // Fallback: assignee dropdown will still support 'all' and 'me'
+      }
+    };
+
+    if (team?.id) {
+      fetchMembers();
+    }
+
+    return () => {
+      isMounted = false;
+    };
+  }, [team?.id]);
+
+  // Main task list query handler
+  const loadTasks = useCallback(async () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
+    setIsLoading(true);
+    setErrorMessage(null);
+
+    try {
+      const response = await tasksApi.getTasks(
+        {
+          status: status === 'all' ? undefined : status,
+          assignee: assignee === 'all' ? undefined : assignee,
+          limit: PAGE_LIMIT,
+          offset,
+        },
+        controller.signal,
+      );
+
+      setTasks(response.tasks);
+      setTotal(response.total);
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        return;
+      }
+      const message = err instanceof Error ? err.message : 'An unexpected error occurred while loading tasks.';
+      setErrorMessage(message);
+    } finally {
+      setIsLoading(false);
+    }
+  }, [status, assignee, offset]);
+
+  useEffect(() => {
+    loadTasks();
+    return () => {
+      if (abortControllerRef.current) {
+        abortControllerRef.current.abort();
+      }
+    };
+  }, [loadTasks]);
+
+  const handleStatusChange = (newStatus: TaskStatus | 'all') => {
+    setStatus(newStatus);
+    setOffset(0);
+  };
+
+  const handleAssigneeChange = (newAssignee: string) => {
+    setAssignee(newAssignee);
+    setOffset(0);
+  };
+
+  const handleResetFilters = () => {
+    setStatus('all');
+    setAssignee('all');
+    setOffset(0);
+  };
+
+  const handleCreateTask = () => {
+    // Step 3.5 will open the Create Task modal
+    alert(
+      role === 'owner'
+        ? 'Create task modal will be available in Step 3.5 (Owners can assign to any member).'
+        : 'Create task modal will be available in Step 3.5 (Members can assign to themselves).',
+    );
+  };
+
+  const hasActiveFilters = status !== 'all' || assignee !== 'all';
 
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 border-b border-slate-200 pb-4">
-        <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Tasks</h1>
-          <p className="text-xs text-slate-500 mt-1">
-            Track and manage action items converted from verified meeting transcripts.
-          </p>
-        </div>
-        <button
-          type="button"
-          className="inline-flex items-center gap-1.5 rounded-md bg-indigo-600 px-3 py-2 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 transition-colors self-start sm:self-auto"
-        >
-          <Plus className="w-3.5 h-3.5" />
-          <span>New Task</span>
-        </button>
-      </div>
+      <TaskPageHeader role={role} onCreateTask={handleCreateTask} />
 
-      {/* Filter Tabs Bar */}
-      <div className="flex items-center justify-between border-b border-slate-200">
-        <div className="flex gap-4">
-          {statusTabs.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              onClick={() => setActiveTab(tab.id)}
-              className={`pb-2.5 text-xs font-medium border-b-2 transition-colors ${
-                activeTab === tab.id
-                  ? 'border-indigo-600 text-indigo-600'
-                  : 'border-transparent text-slate-500 hover:text-slate-700 hover:border-slate-300'
-              }`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </div>
+      {/* Filter and Control Section */}
+      <TaskFiltersBar
+        status={status}
+        assignee={assignee}
+        teamMembers={teamMembers}
+        loadedCount={tasks.length}
+        totalCount={total}
+        onStatusChange={handleStatusChange}
+        onAssigneeChange={handleAssigneeChange}
+        onResetFilters={handleResetFilters}
+      />
 
-      {/* Empty State */}
-      <div className="rounded-lg border border-dashed border-slate-300 bg-white p-12 text-center shadow-sm">
-        <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-500">
-          <CheckSquare className="w-6 h-6" />
+      {/* Main Task List Area */}
+      {isLoading ? (
+        <TaskListSkeleton />
+      ) : errorMessage ? (
+        <TaskErrorState message={errorMessage} onRetry={loadTasks} />
+      ) : tasks.length === 0 ? (
+        <TaskEmptyState
+          isFiltered={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+          onCreateTask={handleCreateTask}
+        />
+      ) : (
+        <div className="space-y-4">
+          <TaskList tasks={tasks} total={total} />
+          <TaskPagination
+            total={total}
+            limit={PAGE_LIMIT}
+            offset={offset}
+            onPageChange={setOffset}
+          />
         </div>
-        <h3 className="mt-3 text-sm font-semibold text-slate-900">No tasks in this view</h3>
-        <p className="mt-1 text-xs text-slate-500 max-w-sm mx-auto">
-          Tasks will appear here when you approve candidate action items from meetings or create manual tasks.
-        </p>
-      </div>
+      )}
     </div>
   );
 }
