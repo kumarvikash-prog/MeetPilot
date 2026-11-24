@@ -3,6 +3,13 @@ import { ForbiddenError } from './utils/errors.js';
 export type WorkspaceRole = 'owner' | 'member';
 export type TeamRole = WorkspaceRole;
 
+export type TaskAction =
+  | 'tasks:view'
+  | 'tasks:create'
+  | 'tasks:edit'
+  | 'tasks:change_assignee'
+  | 'tasks:delete';
+
 export type WorkspaceAction =
   | 'workspace:view'
   | 'workspace:rename'
@@ -13,7 +20,8 @@ export type WorkspaceAction =
   | 'members:view'
   | 'invitations:create'
   | 'invitations:list'
-  | 'invitations:revoke';
+  | 'invitations:revoke'
+  | TaskAction;
 
 export type TeamAction = WorkspaceAction;
 
@@ -58,6 +66,26 @@ const permissionsMap: Record<WorkspaceAction, Record<WorkspaceRole, boolean>> = 
     owner: true,
     member: false,
   },
+  'tasks:view': {
+    owner: true,
+    member: true,
+  },
+  'tasks:change_assignee': {
+    owner: true,
+    member: false,
+  },
+  'tasks:create': {
+    owner: true,
+    member: true,
+  },
+  'tasks:edit': {
+    owner: true,
+    member: true,
+  },
+  'tasks:delete': {
+    owner: true,
+    member: true,
+  },
 };
 
 export function can(role: WorkspaceRole, action: WorkspaceAction): boolean {
@@ -67,5 +95,175 @@ export function can(role: WorkspaceRole, action: WorkspaceAction): boolean {
 export function assertPermission(role: WorkspaceRole, action: WorkspaceAction): void {
   if (!can(role, action)) {
     throw new ForbiddenError(`Insufficient permissions to perform ${action}`);
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Step 3.1: Task Authorization Rules (§5.1, D4, D5)
+// ---------------------------------------------------------------------------
+
+export interface TaskPermissionContext {
+  task?: {
+    creatorUserId: string;
+    assigneeUserId: string;
+  };
+  targetAssigneeUserId?: string;
+  patch?: {
+    assigneeUserId?: string;
+  };
+}
+
+// Explicit separate rule: only owners can change task assignees
+export function canChangeTaskAssignee(role: TeamRole): boolean {
+  return role === 'owner';
+}
+
+export function assertCanChangeTaskAssignee(role: TeamRole): void {
+  if (!canChangeTaskAssignee(role)) {
+    throw new ForbiddenError('Only team owners can change task assignees');
+  }
+}
+
+// Manual task creation: Owner creates for any member; Member for self only (D4)
+export function canCreateTask(
+  actor: { role: TeamRole; userId: string },
+  targetAssigneeUserId: string,
+): boolean {
+  if (actor.role === 'owner') {
+    return true;
+  }
+  return actor.userId === targetAssigneeUserId;
+}
+
+export function assertCanCreateTask(
+  actor: { role: TeamRole; userId: string },
+  targetAssigneeUserId: string,
+): void {
+  if (!canCreateTask(actor, targetAssigneeUserId)) {
+    throw new ForbiddenError('Members can only create tasks assigned to themselves');
+  }
+}
+
+// Task editing: Owner edits any task; Member edits tasks assigned to them (§5.1)
+export function canEditTask(
+  actor: { role: TeamRole; userId: string },
+  task: { assigneeUserId: string },
+): boolean {
+  if (actor.role === 'owner') {
+    return true;
+  }
+  return task.assigneeUserId === actor.userId;
+}
+
+export function assertCanEditTask(
+  actor: { role: TeamRole; userId: string },
+  task: { assigneeUserId: string },
+): void {
+  if (!canEditTask(actor, task)) {
+    throw new ForbiddenError('Members can only edit tasks assigned to them');
+  }
+}
+
+// Task deletion: Owner deletes any task; Member only tasks created by self AND still assigned to self (D5)
+export function canDeleteTask(
+  actor: { role: TeamRole; userId: string },
+  task: { creatorUserId: string; assigneeUserId: string },
+): boolean {
+  if (actor.role === 'owner') {
+    return true;
+  }
+  return (
+    task.creatorUserId === actor.userId &&
+    task.assigneeUserId === actor.userId
+  );
+}
+
+export function assertCanDeleteTask(
+  actor: { role: TeamRole; userId: string },
+  task: { creatorUserId: string; assigneeUserId: string },
+): void {
+  if (!canDeleteTask(actor, task)) {
+    throw new ForbiddenError(
+      'Members can only delete tasks they created that are still assigned to them',
+    );
+  }
+}
+
+// Unified task permission dispatcher for table-driven testing and middleware
+export function canTask(
+  actor: { role: TeamRole; userId: string },
+  action: TaskAction,
+  context?: TaskPermissionContext,
+): boolean {
+  switch (action) {
+    case 'tasks:view':
+      return can(actor.role, 'tasks:view');
+    case 'tasks:change_assignee':
+      return canChangeTaskAssignee(actor.role);
+    case 'tasks:create':
+      if (!context?.targetAssigneeUserId) {
+        return false;
+      }
+      return canCreateTask(actor, context.targetAssigneeUserId);
+    case 'tasks:edit':
+      if (!context?.task) {
+        return false;
+      }
+      // If the patch attempts to change assignee, explicitly check assignee-change permission first
+      if (
+        context.patch?.assigneeUserId !== undefined &&
+        context.patch.assigneeUserId !== context.task.assigneeUserId
+      ) {
+        if (!canChangeTaskAssignee(actor.role)) {
+          return false;
+        }
+      }
+      return canEditTask(actor, context.task);
+    case 'tasks:delete':
+      if (!context?.task) {
+        return false;
+      }
+      return canDeleteTask(actor, context.task);
+    default:
+      return false;
+  }
+}
+
+export function assertTaskPermission(
+  actor: { role: TeamRole; userId: string },
+  action: TaskAction,
+  context?: TaskPermissionContext,
+): void {
+  switch (action) {
+    case 'tasks:view':
+      assertPermission(actor.role, 'tasks:view');
+      break;
+    case 'tasks:change_assignee':
+      assertCanChangeTaskAssignee(actor.role);
+      break;
+    case 'tasks:create':
+      if (!context?.targetAssigneeUserId) {
+        throw new ForbiddenError('Target assignee context required for task creation');
+      }
+      assertCanCreateTask(actor, context.targetAssigneeUserId);
+      break;
+    case 'tasks:edit':
+      if (!context?.task) {
+        throw new ForbiddenError('Task context required for task editing');
+      }
+      if (
+        context.patch?.assigneeUserId !== undefined &&
+        context.patch.assigneeUserId !== context.task.assigneeUserId
+      ) {
+        assertCanChangeTaskAssignee(actor.role);
+      }
+      assertCanEditTask(actor, context.task);
+      break;
+    case 'tasks:delete':
+      if (!context?.task) {
+        throw new ForbiddenError('Task context required for task deletion');
+      }
+      assertCanDeleteTask(actor, context.task);
+      break;
   }
 }
