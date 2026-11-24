@@ -11,6 +11,7 @@ import { authRouter } from './routes/auth.routes.js';
 import { teamRouter } from './routes/team.routes.js';
 import { invitationRouter } from './routes/invitation.routes.js';
 import { taskRouter } from './routes/task.routes.js';
+import { meetingRouter } from './routes/meeting.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
 import { AppError, AlreadyInTeamError, formatErrorResponse } from './utils/errors.js';
 
@@ -83,6 +84,9 @@ app.use('/api/v1/invitations', invitationRouter);
 
 // Task routes (Step 3, Order 2)
 app.use('/api/v1/tasks', taskRouter);
+
+// Meeting routes (Step 4, Order 3)
+app.use('/api/v1/meetings', meetingRouter);
 
 // Unknown API routes must return 404 JSON, never the SPA HTML
 app.all(['/api', '/api/*'], (_req: Request, res: Response) => {

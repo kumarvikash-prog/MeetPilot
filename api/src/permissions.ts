@@ -10,6 +10,12 @@ export type TaskAction =
   | 'tasks:change_assignee'
   | 'tasks:delete';
 
+export type MeetingAction =
+  | 'meetings:view'
+  | 'meetings:upload'
+  | 'meetings:rename'
+  | 'meetings:retry';
+
 export type WorkspaceAction =
   | 'workspace:view'
   | 'workspace:rename'
@@ -21,7 +27,8 @@ export type WorkspaceAction =
   | 'invitations:create'
   | 'invitations:list'
   | 'invitations:revoke'
-  | TaskAction;
+  | TaskAction
+  | MeetingAction;
 
 export type TeamAction = WorkspaceAction;
 
@@ -83,6 +90,22 @@ const permissionsMap: Record<WorkspaceAction, Record<WorkspaceRole, boolean>> = 
     member: true,
   },
   'tasks:delete': {
+    owner: true,
+    member: true,
+  },
+  'meetings:view': {
+    owner: true,
+    member: true,
+  },
+  'meetings:upload': {
+    owner: true,
+    member: true,
+  },
+  'meetings:rename': {
+    owner: true,
+    member: true,
+  },
+  'meetings:retry': {
     owner: true,
     member: true,
   },
