@@ -305,7 +305,7 @@ Do the steps in order and verify each one before the next. Every step is split i
   *Done when:* the integrity test proves both rejections.
 - [x] **3.4 Task list UI (3–4 h).** One list with the two filters and an "assigned to me" toggle, status shown clearly, empty and error states. No board, no drawer.
   *Done when:* the list matches the API for both roles and filters work.
-- [ ] **3.5 Create and edit UI (1.5–2 h).** A simple modal for create and edit; buttons shown or hidden by role (the server still decides).
+- [x] **3.5 Create and edit UI (1.5–2 h).** A simple modal for create and edit; buttons shown or hidden by role (the server still decides).
   *Done when:* an owner and a member each see only the actions §5.1 gives them.
 - [ ] **3.6 Hand check and tests (1–2 h).** Run the whole §5.1 task table by hand with two accounts.
   *Done when:* the owner and the member can create, assign, update and delete tasks exactly as §5.1 says.

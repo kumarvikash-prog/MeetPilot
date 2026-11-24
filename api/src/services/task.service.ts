@@ -178,6 +178,10 @@ export class TaskService {
       conditions.push(eq(tasks.status, query.status));
     }
 
+    if (query.priority) {
+      conditions.push(eq(tasks.priority, query.priority));
+    }
+
     if (query.assignee) {
       if (query.assignee === 'me') {
         conditions.push(eq(tasks.assigneeUserId, actorUserId));

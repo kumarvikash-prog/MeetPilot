@@ -27,6 +27,7 @@ export interface Task {
 
 export interface TaskListQuery {
   status?: TaskStatus;
+  priority?: TaskPriority;
   assignee?: string;
   limit?: number;
   offset?: number;
@@ -38,3 +39,22 @@ export interface TaskListResponse {
   limit: number;
   offset: number;
 }
+
+export interface CreateTaskInput {
+  title: string;
+  description?: string | null;
+  assigneeUserId: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  dueDate?: string | null;
+}
+
+export interface UpdateTaskInput {
+  title?: string;
+  description?: string | null;
+  assigneeUserId?: string;
+  status?: TaskStatus;
+  priority?: TaskPriority;
+  dueDate?: string | null;
+}
+

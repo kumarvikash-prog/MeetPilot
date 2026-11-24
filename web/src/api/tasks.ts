@@ -1,5 +1,5 @@
 import { apiClient } from './client.ts';
-import type { TaskListQuery, TaskListResponse, Task } from '../types/task.ts';
+import type { TaskListQuery, TaskListResponse, Task, CreateTaskInput, UpdateTaskInput } from '../types/task.ts';
 import type { TeamMember } from '../types/workspace.ts';
 
 export const tasksApi = {
@@ -7,6 +7,9 @@ export const tasksApi = {
     const searchParams = new URLSearchParams();
     if (params.status) {
       searchParams.set('status', params.status);
+    }
+    if (params.priority) {
+      searchParams.set('priority', params.priority);
     }
     if (params.assignee) {
       searchParams.set('assignee', params.assignee);
@@ -27,8 +30,21 @@ export const tasksApi = {
     return apiClient.get<{ task: Task }>(`/api/v1/tasks/${id}`, { signal });
   },
 
+  async createTask(input: CreateTaskInput, signal?: AbortSignal): Promise<{ task: Task }> {
+    return apiClient.post<{ task: Task }>('/api/v1/tasks', input, { signal });
+  },
+
+  async updateTask(id: string, input: UpdateTaskInput, signal?: AbortSignal): Promise<{ task: Task }> {
+    return apiClient.patch<{ task: Task }>(`/api/v1/tasks/${id}`, input, { signal });
+  },
+
+  async deleteTask(id: string, signal?: AbortSignal): Promise<{ status: string; id: string }> {
+    return apiClient.delete<{ status: string; id: string }>(`/api/v1/tasks/${id}`, undefined, { signal });
+  },
+
   async getTeamMembers(signal?: AbortSignal): Promise<TeamMember[]> {
     const response = await apiClient.get<{ members: TeamMember[] }>('/api/v1/team/members', { signal });
     return response.members;
   },
 };
+
