@@ -266,6 +266,7 @@ export default function TasksPage() {
           <TaskList
             tasks={tasks}
             total={total}
+            teamMembers={teamMembers}
             currentUserId={user?.id}
             currentRole={role}
             onEdit={handleOpenEditModal}

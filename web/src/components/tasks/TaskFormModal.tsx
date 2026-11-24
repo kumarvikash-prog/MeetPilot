@@ -171,7 +171,27 @@ export function TaskFormModal({
         };
 
         const res = await tasksApi.createTask(payload);
-        onSuccess(res.task);
+        const targetAssigneeId = isOwner ? assigneeUserId : currentUser!.id;
+        const matchedMember = teamMembers.find((m) => m.id === targetAssigneeId);
+
+        const enrichedTask: Task = {
+          ...res.task,
+          assignee: res.task.assignee || (matchedMember
+            ? {
+                id: matchedMember.id,
+                displayName: matchedMember.displayName,
+                email: matchedMember.email,
+              }
+            : currentUser && currentUser.id === targetAssigneeId
+              ? {
+                  id: currentUser.id,
+                  displayName: currentUser.displayName,
+                  email: currentUser.email,
+                }
+              : undefined),
+        };
+
+        onSuccess(enrichedTask);
         onClose();
       } else if (task) {
         const payload: UpdateTaskInput = {};
@@ -207,7 +227,21 @@ export function TaskFormModal({
         }
 
         const res = await tasksApi.updateTask(task.id, payload);
-        onSuccess(res.task);
+        const targetAssigneeId = isOwner && assigneeUserId ? assigneeUserId : task.assigneeUserId;
+        const matchedMember = teamMembers.find((m) => m.id === targetAssigneeId);
+
+        const enrichedTask: Task = {
+          ...res.task,
+          assignee: res.task.assignee || (matchedMember
+            ? {
+                id: matchedMember.id,
+                displayName: matchedMember.displayName,
+                email: matchedMember.email,
+              }
+            : task.assignee),
+        };
+
+        onSuccess(enrichedTask);
         onClose();
       }
     } catch (err: unknown) {

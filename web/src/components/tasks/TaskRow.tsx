@@ -1,10 +1,11 @@
 import { useState, useEffect, useRef } from 'react';
 import { Check, Pencil, Trash2, ChevronDown } from 'lucide-react';
 import type { Task, TaskPriority, TaskStatus } from '../../types/task.ts';
-import type { TeamRole } from '../../types/workspace.ts';
+import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 
 interface TaskRowProps {
   task: Task;
+  teamMembers?: TeamMember[];
   currentUserId?: string;
   currentRole?: TeamRole | null;
   onEdit?: (task: Task) => void;
@@ -247,6 +248,7 @@ function StatusBadge({ taskId: _taskId, status, canEdit, onStatusChange }: Statu
 
 export function TaskRow({
   task,
+  teamMembers,
   currentUserId,
   currentRole,
   onEdit,
@@ -254,8 +256,12 @@ export function TaskRow({
   onStatusChange,
 }: TaskRowProps) {
   const isCompleted = task.status === 'completed';
-  const assigneeName = task.assignee?.displayName || 'Unassigned';
-  const assigneeInitials = getInitials(task.assignee?.displayName, task.assignee?.email);
+  const matchedMember = teamMembers?.find((m) => m.id === task.assigneeUserId);
+  const assigneeName = task.assignee?.displayName || matchedMember?.displayName || 'Unassigned';
+  const assigneeInitials = getInitials(
+    task.assignee?.displayName || matchedMember?.displayName,
+    task.assignee?.email || matchedMember?.email,
+  );
   const avatarColorClass = getAvatarColor(task.assigneeUserId || task.id);
   const dueDateInfo = formatDueDate(task.dueDate, task.status);
 

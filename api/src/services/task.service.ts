@@ -97,9 +97,43 @@ export class TaskService {
         })
         .returning();
 
+      const [assignee] = await tx
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        })
+        .from(users)
+        .where(eq(users.id, input.assigneeUserId))
+        .limit(1);
+
+      const [creator] = await tx
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        })
+        .from(users)
+        .where(eq(users.id, actorUserId))
+        .limit(1);
+
       return {
         ...created,
         dueDate: created.dueDate ?? null,
+        assignee: assignee
+          ? {
+              id: assignee.id,
+              displayName: assignee.displayName,
+              email: assignee.email,
+            }
+          : undefined,
+        creator: creator
+          ? {
+              id: creator.id,
+              displayName: creator.displayName,
+              email: creator.email,
+            }
+          : undefined,
       };
     });
   }
@@ -314,9 +348,46 @@ export class TaskService {
         .where(eq(tasks.id, taskId))
         .returning();
 
+      const targetAssigneeId =
+        input.assigneeUserId !== undefined ? input.assigneeUserId : existingTask.assigneeUserId;
+
+      const [assignee] = await tx
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        })
+        .from(users)
+        .where(eq(users.id, targetAssigneeId))
+        .limit(1);
+
+      const [creator] = await tx
+        .select({
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        })
+        .from(users)
+        .where(eq(users.id, existingTask.creatorUserId))
+        .limit(1);
+
       return {
         ...updated,
         dueDate: updated.dueDate ?? null,
+        assignee: assignee
+          ? {
+              id: assignee.id,
+              displayName: assignee.displayName,
+              email: assignee.email,
+            }
+          : undefined,
+        creator: creator
+          ? {
+              id: creator.id,
+              displayName: creator.displayName,
+              email: creator.email,
+            }
+          : undefined,
       };
     });
   }

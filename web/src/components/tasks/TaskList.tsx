@@ -1,10 +1,11 @@
 import type { Task, TaskStatus } from '../../types/task.ts';
-import type { TeamRole } from '../../types/workspace.ts';
+import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 import { TaskRow } from './TaskRow.tsx';
 
 interface TaskListProps {
   tasks: Task[];
   total: number;
+  teamMembers?: TeamMember[];
   currentUserId?: string;
   currentRole?: TeamRole | null;
   onEdit?: (task: Task) => void;
@@ -15,6 +16,7 @@ interface TaskListProps {
 export function TaskList({
   tasks,
   total,
+  teamMembers,
   currentUserId,
   currentRole,
   onEdit,
@@ -41,6 +43,7 @@ export function TaskList({
           <TaskRow
             key={task.id}
             task={task}
+            teamMembers={teamMembers}
             currentUserId={currentUserId}
             currentRole={currentRole}
             onEdit={onEdit}
