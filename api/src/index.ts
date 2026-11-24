@@ -8,6 +8,7 @@ import { config } from './config.js';
 import { authRouter } from './routes/auth.routes.js';
 import { teamRouter } from './routes/team.routes.js';
 import { invitationRouter } from './routes/invitation.routes.js';
+import { taskRouter } from './routes/task.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
 import { AppError, AlreadyInTeamError, formatErrorResponse } from './utils/errors.js';
 
@@ -58,6 +59,9 @@ app.use('/api/v1/auth', authRouter);
 // Team & Invitation routes (Step 2R, Phase 2)
 app.use('/api/v1/team', teamRouter);
 app.use('/api/v1/invitations', invitationRouter);
+
+// Task routes (Step 3, Order 2)
+app.use('/api/v1/tasks', taskRouter);
 
 // Standardized error handler
 app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {

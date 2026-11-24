@@ -299,7 +299,7 @@ Do the steps in order and verify each one before the next. Every step is split i
 ### Step 3 — Basic task manager (10–15 h)
 - [x] **3.1 Task rules and service (2–3 h).** The task rows of §5.1 in `permissions.ts`; the task service calls them. Fields: title, description, assignee (required), creator (separate), status, priority, due date.
   *Done when:* every row of the §5.1 task rules passes a table-driven test (owner vs member, own vs other).
-- [ ] **3.2 Task routes (2–3 h).** Create, list (filters `status` and `assignee`, `assignee=me`, `limit`/`offset`), update, delete, all scoped by the caller's team.
+- [x] **3.2 Task routes (2–3 h).** Create, list (filters `status` and `assignee`, `assignee=me`, `limit`/`offset`), update, delete, all scoped by the caller's team.
   *Done when:* each route works from a REST client and refuses what §5.1 refuses.
 - [ ] **3.3 Integrity check (0.5–1 h).** A task without an assignee, or assigned to someone outside the team, is rejected by the database.
   *Done when:* the integrity test proves both rejections.
