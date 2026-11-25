@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiClientError } from '../../api/client';
 import { AlertCircle, Loader2 } from 'lucide-react';
+import { BrandLogo } from '../../components/layout/BrandLogo';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
@@ -61,12 +62,7 @@ export default function RegisterPage() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="flex justify-center items-center gap-2">
-          <div className="w-8 h-8 rounded bg-indigo-600 flex items-center justify-center text-white font-bold text-sm tracking-tight">
-            MP
-          </div>
-          <span className="text-xl font-bold tracking-tight text-slate-900">MeetPilot</span>
-        </div>
+        <BrandLogo size="md" className="justify-center" />
         <h2 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">
           Create your account
         </h2>

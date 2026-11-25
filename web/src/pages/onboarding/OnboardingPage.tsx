@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient, ApiClientError } from '../../api/client';
 import { Users, Link as LinkIcon, Loader2, AlertCircle, ArrowRight, LogOut } from 'lucide-react';
+import { BrandLogo } from '../../components/layout/BrandLogo';
 
 export default function OnboardingPage() {
   const { user, refreshProfile, logout } = useAuth();
@@ -74,12 +75,7 @@ export default function OnboardingPage() {
     <div className="min-h-screen bg-slate-50 flex flex-col justify-between py-8 px-4 sm:px-6 lg:px-8 font-sans text-slate-900 antialiased">
       {/* Top Header */}
       <div className="flex items-center justify-between max-w-2xl mx-auto w-full">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded bg-indigo-600 flex items-center justify-center text-white font-bold text-xs tracking-tight shadow-sm">
-            MP
-          </div>
-          <span className="text-base font-bold tracking-tight text-slate-900">MeetPilot</span>
-        </div>
+        <BrandLogo size="sm" />
         <button
           onClick={() => logout()}
           className="inline-flex items-center gap-1.5 text-xs font-medium text-slate-500 hover:text-slate-800 transition-colors py-1 px-2 rounded hover:bg-slate-200/50"

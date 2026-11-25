@@ -3,6 +3,7 @@ import { useParams, useSearchParams, useNavigate, Link, useLocation } from 'reac
 import { useAuth } from '../../context/AuthContext';
 import { apiClient, ApiClientError } from '../../api/client';
 import { Users, Check, AlertCircle, Loader2, ArrowRight, AlertTriangle } from 'lucide-react';
+import { BrandLogo } from '../../components/layout/BrandLogo';
 
 export default function AcceptInvitePage() {
   const { token: routeToken } = useParams<{ token: string }>();
@@ -153,12 +154,7 @@ export default function AcceptInvitePage() {
     return (
       <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
         <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-          <div className="flex justify-center items-center gap-2">
-            <div className="w-8 h-8 rounded bg-indigo-600 flex items-center justify-center text-white font-bold text-sm tracking-tight shadow-sm">
-              MP
-            </div>
-            <span className="text-xl font-bold tracking-tight text-slate-900">MeetPilot</span>
-          </div>
+          <BrandLogo size="md" className="justify-center" />
           <h2 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
             Team Invitation
           </h2>

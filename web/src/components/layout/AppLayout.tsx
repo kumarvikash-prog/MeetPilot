@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLogo } from './BrandLogo';
 import {
   FileText,
   CheckSquare,
@@ -66,13 +67,8 @@ export default function AppLayout() {
           <div className="flex items-center justify-between h-14">
             {/* Left: Brand & Team Indicator */}
             <div className="flex items-center gap-4 sm:gap-6">
-              <NavLink to="/meetings" className="flex items-center gap-2 group shrink-0">
-                <div className="w-7 h-7 rounded bg-indigo-600 flex items-center justify-center text-white font-bold text-xs tracking-tight shadow-sm group-hover:bg-indigo-700 transition-colors">
-                  MP
-                </div>
-                <span className="text-base font-bold tracking-tight text-slate-900">
-                  MeetPilot
-                </span>
+              <NavLink to="/meetings" className="group shrink-0">
+                <BrandLogo size="sm" />
               </NavLink>
 
               {/* Team Indicator */}

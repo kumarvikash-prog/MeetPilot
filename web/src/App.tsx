@@ -10,16 +10,12 @@ import TasksPage from './pages/tasks/TasksPage';
 import AskPage from './pages/ask/AskPage';
 import TeamPage from './pages/team/TeamPage';
 import { Loader2 } from 'lucide-react';
+import { BrandLogo } from './components/layout/BrandLogo';
 
 function LoadingScreen() {
   return (
     <div className="min-h-screen bg-slate-50 flex flex-col items-center justify-center p-4">
-      <div className="flex items-center gap-2 mb-3">
-        <div className="w-7 h-7 rounded bg-indigo-600 flex items-center justify-center text-white font-bold text-xs tracking-tight shadow-sm">
-          MP
-        </div>
-        <span className="text-base font-bold tracking-tight text-slate-900">MeetPilot</span>
-      </div>
+      <BrandLogo size="sm" className="mb-3" />
       <div className="flex items-center gap-2 text-xs text-slate-500 font-medium">
         <Loader2 className="w-4 h-4 animate-spin text-indigo-600" />
         <span>Restoring session...</span>
