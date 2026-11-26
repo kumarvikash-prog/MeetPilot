@@ -6,6 +6,7 @@ import RegisterPage from './pages/auth/RegisterPage';
 import AcceptInvitePage from './pages/auth/AcceptInvitePage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
 import MeetingsPage from './pages/meetings/MeetingsPage';
+import MeetingDetailPage from './pages/meetings/MeetingDetailPage';
 import TasksPage from './pages/tasks/TasksPage';
 import AskPage from './pages/ask/AskPage';
 import TeamPage from './pages/team/TeamPage';
@@ -101,6 +102,7 @@ export default function App() {
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
             <Route path="/meetings" element={<MeetingsPage />} />
+            <Route path="/meetings/:id" element={<MeetingDetailPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/ask" element={<AskPage />} />
             <Route path="/team" element={<TeamPage />} />

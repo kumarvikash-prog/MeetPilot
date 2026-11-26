@@ -202,4 +202,100 @@ export const apiClient = {
       body: formData,
     });
   },
+
+  uploadWithProgress<T>(
+    endpoint: string,
+    formData: FormData,
+    options: {
+      onProgress?: (percent: number) => void;
+      signal?: AbortSignal;
+      _retry?: boolean;
+    } = {},
+  ): Promise<T> {
+    return new Promise<T>((resolve, reject) => {
+      const url = buildUrl(endpoint);
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
+      xhr.withCredentials = true;
+
+      if (inMemoryAccessToken) {
+        xhr.setRequestHeader('Authorization', `Bearer ${inMemoryAccessToken}`);
+      }
+
+      if (options.signal) {
+        if (options.signal.aborted) {
+          reject(new DOMException('Upload aborted', 'AbortError'));
+          return;
+        }
+        options.signal.addEventListener('abort', () => xhr.abort(), { once: true });
+      }
+
+      xhr.upload.addEventListener('progress', (event) => {
+        if (event.lengthComputable && options.onProgress) {
+          const percent = Math.min(100, Math.round((event.loaded / event.total) * 100));
+          options.onProgress(percent);
+        }
+      });
+
+      xhr.addEventListener('abort', () => {
+        reject(new DOMException('Upload aborted', 'AbortError'));
+      });
+
+      xhr.addEventListener('error', () => {
+        reject(new ApiClientError(0, 'NETWORK_ERROR', 'Network error while uploading file.'));
+      });
+
+      xhr.addEventListener('load', async () => {
+        let parsed: unknown = null;
+        try {
+          parsed = xhr.responseText ? JSON.parse(xhr.responseText) : null;
+        } catch {
+          // Non-JSON response
+        }
+
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(parsed as T);
+          return;
+        }
+
+        const errorData = parsed as ApiErrorResponse | null;
+        const errorCode = errorData?.error?.code || 'API_ERROR';
+        const errorMessage =
+          errorData?.error?.message || xhr.statusText || 'An unexpected error occurred';
+
+        if (xhr.status === 403 && errorCode === 'NO_TEAM' && onNoTeamCallback) {
+          onNoTeamCallback();
+        }
+
+        if (xhr.status === 401 && errorCode === 'TOKEN_EXPIRED' && !options._retry) {
+          try {
+            const newToken = await apiClient.refreshSession();
+            if (newToken) {
+              const retried = await apiClient.uploadWithProgress<T>(endpoint, formData, {
+                ...options,
+                _retry: true,
+              });
+              resolve(retried);
+              return;
+            }
+          } catch (refreshErr) {
+            if (onAuthFailureCallback) {
+              onAuthFailureCallback();
+            }
+            reject(refreshErr);
+            return;
+          }
+        }
+
+        reject(
+          new ApiClientError(xhr.status, errorCode, errorMessage, {
+            canReplace: errorData?.error?.canReplace,
+            teamName: errorData?.error?.teamName,
+          }),
+        );
+      });
+
+      xhr.send(formData);
+    });
+  },
 };

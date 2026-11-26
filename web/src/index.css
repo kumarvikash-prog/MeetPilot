@@ -3,6 +3,10 @@
 @tailwind utilities;
 
 @layer base {
+  :root {
+    --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+
   html {
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
@@ -11,5 +15,107 @@
 
   body {
     @apply bg-slate-50 text-slate-900;
+  }
+
+  ::selection {
+    background-color: rgb(224 231 255);
+    color: rgb(30 27 75);
+  }
+}
+
+/* Native <progress> styling per modern-web-guidance progress guide */
+.mp-progress {
+  appearance: none;
+  border: 0 solid;
+  overflow: clip;
+  container-type: inline-size;
+  inline-size: 100%;
+  block-size: 0.5rem;
+  border-radius: 1e5px;
+  background: rgb(226 232 240);
+  box-shadow: inset 0 1px 2px rgb(15 23 42 / 0.08);
+  --progress-bar-radius: 1e5px;
+  --progress-bar-fill: rgb(79 70 229);
+  --progress-bar-indeterminate-size: 30%;
+  --progress-bar-indeterminate-animation-duration: 1.5s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-progress {
+    --progress-bar-indeterminate-animation-duration: 10s;
+  }
+}
+
+.mp-progress::-webkit-progress-bar {
+  background: transparent;
+}
+
+.mp-progress::-webkit-progress-value {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 220ms var(--ease-out);
+  animation: var(--progress-bar-animation, none);
+}
+
+.mp-progress::-moz-progress-bar {
+  background: var(--progress-bar-fill);
+  border-radius: var(--progress-bar-radius);
+  transition: inline-size 220ms var(--ease-out);
+  animation: var(--progress-bar-animation, none);
+}
+
+.mp-progress:indeterminate {
+  --progress-bar-animation: mp-progress-indeterminate var(--progress-bar-indeterminate-animation-duration) infinite linear;
+}
+
+@keyframes mp-progress-indeterminate {
+  from,
+  to {
+    inline-size: var(--progress-bar-indeterminate-size);
+    margin-right: auto;
+  }
+  from {
+    translate: -100%;
+  }
+  to {
+    translate: 100cqi;
+  }
+}
+
+/* Accessible tab underline via border on pseudo-element (WCAG 1.4.1) */
+.mp-tab {
+  position: relative;
+  transition: color 160ms var(--ease-out);
+}
+
+.mp-tab[aria-selected='true'] {
+  color: rgb(67 56 202);
+}
+
+.mp-tab[aria-selected='true']::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  border-block-end: 2px solid rgb(79 70 229);
+}
+
+@keyframes mp-panel-enter {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.mp-panel-enter {
+  animation: mp-panel-enter 180ms var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-panel-enter {
+    animation: none;
   }
 }
