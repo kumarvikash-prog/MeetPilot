@@ -101,11 +101,13 @@ export default function MeetingsPage() {
           );
         }
       } finally {
-        inFlightRef.current = false;
         if (slowTimer) clearTimeout(slowTimer);
-        if (!silent) {
-          setIsSlowRequest(false);
-          setIsLoading(false);
+        if (!controller.signal.aborted && abortControllerRef.current === controller) {
+          inFlightRef.current = false;
+          if (!silent) {
+            setIsSlowRequest(false);
+            setIsLoading(false);
+          }
         }
       }
     },

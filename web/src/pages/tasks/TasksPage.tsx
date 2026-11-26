@@ -96,7 +96,9 @@ export default function TasksPage() {
       const message = err instanceof Error ? err.message : 'An unexpected error occurred while loading tasks.';
       setErrorMessage(message);
     } finally {
-      setIsLoading(false);
+      if (!controller.signal.aborted && abortControllerRef.current === controller) {
+        setIsLoading(false);
+      }
     }
   }, [status, priority, assignee, offset]);
 
