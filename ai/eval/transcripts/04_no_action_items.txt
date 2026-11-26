@@ -1,0 +1,9 @@
+Meeting: Q3 Infrastructure Cost & Architecture Walkthrough
+
+Kabir: Hey everyone, this session is purely a walkthrough of our Q3 cloud spend and database query patterns so the whole team has context before budget planning.
+Nisha: Thanks Kabir. Looking at the breakdown, Postgres compute is 48% of our monthly bill, object storage is 12%, and Redis plus worker dynos make up the rest.
+Kabir: Right. Most of the Postgres CPU spike came from unindexed analytics queries that we already fixed in October. Since then, p95 query latency dropped from 420ms to 38ms.
+Nisha: That's a huge improvement. Are we considering switching database providers this quarter?
+Kabir: No, we're aligned on staying with our managed Postgres setup through the end of the year because latency and cost are now within target.
+Nisha: Makes total sense. Thanks for walking us through the numbers—no follow-ups needed from my end.
+Kabir: Same here, nothing to assign today. Have a great rest of your week!

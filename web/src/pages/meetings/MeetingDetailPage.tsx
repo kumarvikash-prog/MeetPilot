@@ -356,7 +356,7 @@ export default function MeetingDetailPage() {
           </span>
         </nav>
 
-        <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
           <div className="min-w-0 flex-1 space-y-2">
             {isEditingTitle ? (
               <form onSubmit={handleSaveTitle} className="space-y-1.5 max-w-lg">
@@ -429,20 +429,21 @@ export default function MeetingDetailPage() {
               </span>
             </div>
           </div>
+
+          <div className="lg:max-w-[540px] w-full shrink-0">
+            <PipelineStepper
+              status={meeting.status}
+              stage={meeting.stage}
+              error={meeting.error}
+              hasAnalysis={meeting.hasAnalysis}
+              isSlowRequest={isSlowRequest}
+              isRetrying={isRetrying}
+              retryError={retryError}
+              onRetry={handleRetry}
+            />
+          </div>
         </div>
       </div>
-
-      {/* 5-Step Processing Pipeline Line (§5.3) */}
-      <PipelineStepper
-        status={meeting.status}
-        stage={meeting.stage}
-        error={meeting.error}
-        hasAnalysis={meeting.hasAnalysis}
-        isSlowRequest={isSlowRequest}
-        isRetrying={isRetrying}
-        retryError={retryError}
-        onRetry={handleRetry}
-      />
 
       {/* Two-Column Detail Workspace + Metadata Sidebar (inspired by reference) */}
       <div className="grid grid-cols-1 lg:grid-cols-[1fr_270px] gap-6 items-start">

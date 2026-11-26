@@ -5,9 +5,10 @@ import { BrandLogo } from './BrandLogo';
 import {
   LayoutDashboard,
   FileText,
-  CheckSquare,
-  Sparkles,
+  CircleCheckBig,
+  MessageSquareText,
   Users,
+  UsersRound,
   LogOut,
   Menu,
   X,
@@ -16,9 +17,9 @@ import {
 const navigationItems = [
   { name: 'Overview', href: '/overview', icon: LayoutDashboard },
   { name: 'Meetings', href: '/meetings', icon: FileText },
-  { name: 'Tasks', href: '/tasks', icon: CheckSquare },
-  { name: 'Ask Meetings', href: '/ask', icon: Sparkles },
-  { name: 'Team', href: '/team', icon: Users },
+  { name: 'Tasks', href: '/tasks', icon: CircleCheckBig },
+  { name: 'Ask Meetings', href: '/ask', icon: MessageSquareText },
+  { name: 'Team', href: '/team', icon: UsersRound },
 ];
 
 export default function AppLayout() {
