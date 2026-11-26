@@ -7,6 +7,12 @@ import {
 import { config } from '../config.js';
 import { AppError } from '../utils/errors.js';
 
+const R2_TIMEOUT_MS = 30_000;
+
+function isTimeoutError(err: unknown): boolean {
+  return err instanceof Error && (err.name === 'TimeoutError' || err.name === 'AbortError');
+}
+
 export class StorageService {
   private client: S3Client | null = null;
 
@@ -68,11 +74,15 @@ export class StorageService {
           Body: body,
           ContentType: 'text/plain; charset=utf-8',
         }),
+        { abortSignal: AbortSignal.timeout(R2_TIMEOUT_MS) },
       );
       return key;
     } catch (err: unknown) {
       if (err instanceof AppError) {
         throw err;
+      }
+      if (isTimeoutError(err)) {
+        throw new AppError(504, 'STORAGE_TIMEOUT', 'Storage upload timed out');
       }
       const message = err instanceof Error ? err.message : 'Storage upload failed';
       throw new AppError(502, 'STORAGE_UPLOAD_ERROR', `Failed to upload transcript to storage: ${message}`);
@@ -89,6 +99,7 @@ export class StorageService {
           Bucket: config.R2_BUCKET,
           Key: key,
         }),
+        { abortSignal: AbortSignal.timeout(R2_TIMEOUT_MS) },
       );
     } catch (err: unknown) {
       // Best-effort cleanup should not mask primary errors; log and return
@@ -109,6 +120,7 @@ export class StorageService {
           Bucket: config.R2_BUCKET,
           Key: key,
         }),
+        { abortSignal: AbortSignal.timeout(R2_TIMEOUT_MS) },
       );
 
       if (!response.Body) {
@@ -119,6 +131,9 @@ export class StorageService {
     } catch (err: unknown) {
       if (err instanceof AppError) {
         throw err;
+      }
+      if (isTimeoutError(err)) {
+        throw new AppError(504, 'STORAGE_TIMEOUT', 'Storage fetch timed out');
       }
       const message = err instanceof Error ? err.message : 'Storage retrieval failed';
       throw new AppError(502, 'STORAGE_FETCH_ERROR', `Failed to fetch transcript from storage: ${message}`);

@@ -13,6 +13,7 @@ import { invitationRouter } from './routes/invitation.routes.js';
 import { taskRouter } from './routes/task.routes.js';
 import { meetingRouter } from './routes/meeting.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
+import { jobWorker } from './services/worker.service.js';
 import { AppError, AlreadyInTeamError, formatErrorResponse } from './utils/errors.js';
 
 // Resolved safely from the compiled application location (works from api/dist and api/src)
@@ -135,9 +136,18 @@ app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 if (config.NODE_ENV !== 'test') {
-  app.listen(config.PORT, '0.0.0.0', () => {
+  const server = app.listen(config.PORT, '0.0.0.0', () => {
     console.log(`MeetPilot API listening on port ${config.PORT}`);
+    void jobWorker.start();
   });
+
+  const shutdown = () => {
+    void jobWorker.stop().finally(() => {
+      server.close(() => process.exit(0));
+    });
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 }
 
 export default app;

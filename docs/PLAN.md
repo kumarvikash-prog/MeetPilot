@@ -317,7 +317,7 @@ Do the steps in order and verify each one before the next. Every step is split i
   *Done when:* an object can be written and read back from code, and its URL opened in a private window is denied.
 - [x] **4.2 Upload endpoint (2–3 h).** `POST /meetings` (D8): extension, size, UTF-8 and NUL checks, the D15 length estimate, put to R2, then one transaction creating the meeting (`queued`) and its job; delete the object on failure (best effort).
   *Done when:* a good TXT is stored privately and creates a queued meeting; a renamed binary, an empty file, an oversized file and an over-limit transcript are each refused with a clear message and store nothing.
-- [ ] **4.3 Worker and extraction step (2–3 h).** The in-process loop of D10 (one job at a time, boot check marks interrupted jobs failed, try/catch on every job); the extraction step saves the transcript.
+- [x] **4.3 Worker and extraction step (2–3 h).** The in-process loop of D10 (one job at a time, boot check marks interrupted jobs failed, try/catch on every job); the extraction step saves the transcript.
   *Done when:* killing the API mid-job and restarting leaves the meeting `failed` with a working Retry.
 - [ ] **4.4 Meeting routes (0.5–1 h).** List, detail (with status), rename, transcript, retry. **No DELETE route.**
   *Done when:* a request for another team's meeting returns 404 and `DELETE /meetings/:id` returns 404 or 405.
