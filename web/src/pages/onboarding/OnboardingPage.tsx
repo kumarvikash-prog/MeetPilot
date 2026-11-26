@@ -34,7 +34,7 @@ export default function OnboardingPage() {
         name: trimmed,
       });
       await refreshProfile();
-      navigate('/meetings', { replace: true });
+      navigate('/overview', { replace: true });
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
         setError(err.message);

@@ -50,7 +50,7 @@ export default function AcceptInvitePage() {
           setSuccessTeam(joinedTeam || { id: '', name: 'the team' });
           await refreshProfile();
           setTimeout(() => {
-            navigate('/meetings', { replace: true });
+            navigate('/overview', { replace: true });
           }, 1500);
         })
         .catch((err: unknown) => {
@@ -101,7 +101,7 @@ export default function AcceptInvitePage() {
       setCanReplace(false);
       await refreshProfile();
       setTimeout(() => {
-        navigate('/meetings', { replace: true });
+        navigate('/overview', { replace: true });
       }, 1500);
     } catch (err: unknown) {
       if (err instanceof ApiClientError) {
@@ -240,7 +240,7 @@ export default function AcceptInvitePage() {
               <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
                 <button
                   type="button"
-                  onClick={() => navigate('/meetings')}
+                  onClick={() => navigate('/overview')}
                   disabled={isReplacing}
                   className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
                 >
@@ -283,7 +283,7 @@ export default function AcceptInvitePage() {
               <h3 className="text-sm font-semibold text-slate-900">
                 Joined {successTeam.name}!
               </h3>
-              <p className="text-xs text-slate-500">Redirecting to team meetings...</p>
+              <p className="text-xs text-slate-500">Redirecting to overview...</p>
             </div>
           )}
 
@@ -297,10 +297,10 @@ export default function AcceptInvitePage() {
                 <p className="mt-1 text-xs text-rose-600 font-medium">{error}</p>
               </div>
               <Link
-                to="/meetings"
+                to="/overview"
                 className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
               >
-                <span>Go to Meetings</span>
+                <span>Go to Overview</span>
               </Link>
             </div>
           )}

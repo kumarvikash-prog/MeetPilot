@@ -1,0 +1,115 @@
+"filename", "language", "Markdown", "TypeScript", "JSON", "YAML", "MS SQL", "JavaScript", "JSON with Comments", "TypeScript JSX", "PostCSS", "HTML", "Python", "comment", "blank", "total"
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/.impeccable/config.local.json", "JSON", 0, 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/.prettierrc", "JSON", 0, 0, 7, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 8
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/AGENTS.md", "Markdown", 51, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 58
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/DESIGN.md", "Markdown", 22, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 26
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/PRODUCT.md", "Markdown", 17, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 22
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/README.md", "Markdown", 74, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 15, 89
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/ai/app/__init__.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/ai/app/main.py", "Python", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 28, 10, 16, 54
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/drizzle.config.ts", "TypeScript", 0, 13, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 16
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/eslint.config.mjs", "JavaScript", 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 1, 2, 23
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/package.json", "JSON", 0, 0, 49, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 50
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/config.ts", "TypeScript", 0, 39, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 12, 57
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/controllers/auth.controller.ts", "TypeScript", 0, 74, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 13, 87
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/controllers/invitation.controller.ts", "TypeScript", 0, 65, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 74
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/controllers/meeting.controller.ts", "TypeScript", 0, 92, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 104
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/controllers/task.controller.ts", "TypeScript", 0, 104, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 6, 110
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/controllers/workspace.controller.ts", "TypeScript", 0, 103, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 117
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/custom_integrity.sql", "MS SQL", 0, 0, 0, 0, 74, 0, 0, 0, 0, 0, 0, 22, 16, 112
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/index.ts", "TypeScript", 0, 8, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 11
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrate.ts", "TypeScript", 0, 23, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 5, 29
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrations/0000_enable_pgvector.sql", "MS SQL", 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 4, 2, 7
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrations/0000_icy_bishop.sql", "MS SQL", 0, 0, 0, 0, 282, 0, 0, 0, 0, 0, 0, 39, 0, 321
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrations/0001_natural_sally_floyd.sql", "MS SQL", 0, 0, 0, 0, 28, 0, 0, 0, 0, 0, 0, 4, 0, 32
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrations/meta/0000_snapshot.json", "JSON", 0, 0, 1505, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1505
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrations/meta/0001_snapshot.json", "JSON", 0, 0, 1651, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1651
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/migrations/meta/_journal.json", "JSON", 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 20
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/db/schema.ts", "TypeScript", 0, 353, 0, 0, 0, 0, 0, 0, 0, 0, 0, 83, 23, 459
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/index.ts", "TypeScript", 0, 120, 0, 0, 0, 0, 0, 0, 0, 0, 0, 12, 22, 154
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/middleware/auth.middleware.ts", "TypeScript", 0, 21, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 28
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/middleware/origin.middleware.ts", "TypeScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 15
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/middleware/rate-limit.middleware.ts", "TypeScript", 0, 40, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 45
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/middleware/tenant.middleware.ts", "TypeScript", 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 53
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/permissions.ts", "TypeScript", 0, 263, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 21, 293
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/routes/auth.routes.ts", "TypeScript", 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 14
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/routes/invitation.routes.ts", "TypeScript", 0, 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 3, 9
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/routes/meeting.routes.ts", "TypeScript", 0, 45, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 6, 52
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/routes/task.routes.ts", "TypeScript", 0, 11, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 4, 16
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/routes/team.routes.ts", "TypeScript", 0, 74, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 6, 84
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/ai-health.service.ts", "TypeScript", 0, 54, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 8, 66
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/auth.service.ts", "TypeScript", 0, 154, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 25, 180
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/invitation.service.ts", "TypeScript", 0, 340, 0, 0, 0, 0, 0, 0, 0, 0, 0, 19, 39, 398
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/jwt.service.ts", "TypeScript", 0, 46, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 54
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/meeting.service.ts", "TypeScript", 0, 305, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 43, 351
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/password.service.ts", "TypeScript", 0, 15, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 18
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/storage.service.ts", "TypeScript", 0, 127, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 20, 149
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/task.service.ts", "TypeScript", 0, 351, 0, 0, 0, 0, 0, 0, 0, 0, 0, 34, 43, 428
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/token.service.ts", "TypeScript", 0, 75, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 18, 93
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/worker.service.ts", "TypeScript", 0, 190, 0, 0, 0, 0, 0, 0, 0, 0, 0, 7, 31, 228
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/services/workspace.service.ts", "TypeScript", 0, 252, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 40, 303
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/types/express.d.ts", "TypeScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 12
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/utils/errors.ts", "TypeScript", 0, 88, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 102
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/validators/auth.validator.ts", "TypeScript", 0, 28, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 32
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/validators/meeting.validator.ts", "TypeScript", 0, 84, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 17, 103
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/validators/task.validator.ts", "TypeScript", 0, 66, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 76
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/src/validators/workspace.validator.ts", "TypeScript", 0, 55, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 64
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/tsconfig.json", "JSON with Comments", 0, 0, 0, 0, 0, 0, 17, 0, 0, 0, 0, 0, 1, 18
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/api/vitest.config.ts", "TypeScript", 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 14
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/docs/PLAN.md", "Markdown", 621, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 139, 760
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/docs/decisions.md", "Markdown", 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 3, 41
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/docs/reports/STEP_2_DATABASE_FINALIZATION_REPORT.md", "Markdown", 160, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 47, 207
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/package.json", "JSON", 0, 0, 20, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 21
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/pnpm-lock.yaml", "YAML", 0, 0, 0, 4198, 0, 0, 0, 0, 0, 0, 0, 0, 1165, 5363
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/pnpm-workspace.yaml", "YAML", 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 0, 0, 2, 8
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/render.yaml", "YAML", 0, 0, 0, 74, 0, 0, 0, 0, 0, 0, 0, 14, 3, 91
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/eslint.config.mjs", "JavaScript", 0, 0, 0, 0, 0, 19, 0, 0, 0, 0, 0, 1, 2, 22
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/index.html", "HTML", 0, 0, 0, 0, 0, 0, 0, 0, 0, 14, 0, 0, 1, 15
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/package.json", "JSON", 0, 0, 36, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 37
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/postcss.config.js", "JavaScript", 0, 0, 0, 0, 0, 6, 0, 0, 0, 0, 0, 0, 1, 7
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/App.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 92, 0, 0, 0, 7, 21, 120
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/api/client.ts", "TypeScript", 0, 253, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 44, 302
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/api/meetings.ts", "TypeScript", 0, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 66
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/api/tasks.ts", "TypeScript", 0, 42, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 9, 51
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/layout/AppLayout.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 208, 0, 0, 0, 10, 16, 234
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/layout/BrandLogo.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 3, 23
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/meetings/FilterDropdown.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 97, 0, 0, 0, 0, 11, 108
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/meetings/MeetingStatusBadge.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 46, 0, 0, 0, 0, 7, 53
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/meetings/PipelineStepper.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 210, 0, 0, 0, 0, 19, 229
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/meetings/TranscriptViewer.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 130, 0, 0, 0, 1, 13, 144
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/meetings/UploadTranscriptPanel.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 461, 0, 0, 0, 9, 33, 503
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/DeleteTaskConfirmDialog.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 109, 0, 0, 0, 0, 12, 121
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskEmptyState.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 55, 0, 0, 0, 0, 4, 59
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskErrorState.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 26, 0, 0, 0, 0, 3, 29
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskFiltersBar.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 402, 0, 0, 0, 10, 26, 438
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskFormModal.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 455, 0, 0, 0, 18, 49, 522
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskList.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 3, 5, 68
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskListSkeleton.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 45, 0, 0, 0, 2, 3, 50
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskPageHeader.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 0, 0, 5, 36
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskPagination.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 53, 0, 0, 0, 0, 9, 62
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/tasks/TaskRow.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 357, 0, 0, 0, 9, 38, 404
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/team/CreateInviteModal.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 189, 0, 0, 0, 3, 16, 208
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/components/workspace/CreateInviteModal.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 4
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/context/AuthContext.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 124, 0, 0, 0, 3, 15, 142
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/index.css", "PostCSS", 0, 0, 0, 0, 0, 0, 0, 0, 102, 0, 0, 2, 18, 122
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/main.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 16, 0, 0, 0, 0, 3, 19
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/ask/AskPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 60, 0, 0, 0, 3, 6, 69
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/auth/AcceptInvitePage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 281, 0, 0, 0, 5, 26, 312
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/auth/LoginPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 132, 0, 0, 0, 0, 13, 145
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/auth/RegisterPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 164, 0, 0, 0, 0, 15, 179
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/meetings/MeetingDetailPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 530, 0, 0, 0, 7, 50, 587
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/meetings/MeetingsPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 475, 0, 0, 0, 8, 46, 529
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/onboarding/OnboardingPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 200, 0, 0, 0, 5, 17, 222
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/tasks/TasksPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 257, 0, 0, 0, 17, 38, 312
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/team/TeamPage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 754, 0, 0, 0, 17, 53, 824
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/pages/workspaces/WorkspacePage.tsx", "TypeScript JSX", 0, 0, 0, 0, 0, 0, 0, 2, 0, 0, 0, 0, 2, 4
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/types/auth.ts", "TypeScript", 0, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 11, 68
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/types/meeting.ts", "TypeScript", 0, 58, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 68
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/types/task.ts", "TypeScript", 0, 53, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8, 61
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/types/workspace.ts", "TypeScript", 0, 38, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5, 43
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/utils/date.ts", "TypeScript", 0, 57, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 67
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/src/vite-env.d.ts", "TypeScript", 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 2
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/tailwind.config.js", "JavaScript", 0, 0, 0, 0, 0, 7, 0, 0, 0, 0, 0, 1, 1, 9
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/tsconfig.json", "JSON with Comments", 0, 0, 0, 0, 0, 0, 20, 0, 0, 0, 0, 0, 1, 21
+"/Users/vikash/Coding/Code zone/Projects/MeetPilot/web/vite.config.ts", "TypeScript", 0, 14, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 16
+"Total", "-", 983, 4399, 3293, 4278, 385, 52, 37, 6043, 102, 14, 28, 447, 2668, 22729

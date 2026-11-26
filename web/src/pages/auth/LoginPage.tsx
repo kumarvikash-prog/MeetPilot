@@ -15,7 +15,7 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/meetings';
+  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/overview';
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();

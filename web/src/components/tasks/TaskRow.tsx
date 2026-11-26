@@ -27,7 +27,7 @@ function getInitials(name?: string, email?: string): string {
   return '??';
 }
 
-function getAvatarColor(identifier: string): string {
+export function getAvatarColor(identifier: string): string {
   const colors = [
     'bg-emerald-100 text-emerald-800 border-emerald-200',
     'bg-pink-100 text-pink-800 border-pink-200',
@@ -43,7 +43,7 @@ function getAvatarColor(identifier: string): string {
   return colors[Math.abs(hash) % colors.length];
 }
 
-function formatDueDate(dueDateStr: string | null, status: TaskStatus): { text: string; className: string } {
+export function formatDueDate(dueDateStr: string | null, status: TaskStatus): { text: string; className: string } {
   if (!dueDateStr) {
     return { text: '—', className: 'text-slate-400' };
   }
@@ -78,7 +78,7 @@ function formatDueDate(dueDateStr: string | null, status: TaskStatus): { text: s
   return { text: formattedMonthDay, className: 'text-slate-600' };
 }
 
-function PriorityIndicator({ priority }: { priority: TaskPriority }) {
+export function PriorityIndicator({ priority }: { priority: TaskPriority }) {
   if (priority === 'high') {
     return (
       <div className="inline-flex items-center gap-1.5 text-rose-600 text-xs font-medium">

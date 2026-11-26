@@ -3,6 +3,7 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { BrandLogo } from './BrandLogo';
 import {
+  LayoutDashboard,
   FileText,
   CheckSquare,
   Sparkles,
@@ -13,6 +14,7 @@ import {
 } from 'lucide-react';
 
 const navigationItems = [
+  { name: 'Overview', href: '/overview', icon: LayoutDashboard },
   { name: 'Meetings', href: '/meetings', icon: FileText },
   { name: 'Tasks', href: '/tasks', icon: CheckSquare },
   { name: 'Ask Meetings', href: '/ask', icon: Sparkles },
@@ -67,7 +69,7 @@ export default function AppLayout() {
           <div className="flex items-center justify-between h-14">
             {/* Left: Brand & Team Indicator */}
             <div className="flex items-center gap-4 sm:gap-6">
-              <NavLink to="/meetings" className="group shrink-0">
+              <NavLink to="/overview" className="group shrink-0">
                 <BrandLogo size="sm" />
               </NavLink>
 

@@ -5,6 +5,7 @@ import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import AcceptInvitePage from './pages/auth/AcceptInvitePage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
+import OverviewPage from './pages/overview/OverviewPage';
 import MeetingsPage from './pages/meetings/MeetingsPage';
 import MeetingDetailPage from './pages/meetings/MeetingDetailPage';
 import TasksPage from './pages/tasks/TasksPage';
@@ -57,7 +58,7 @@ function PublicRoute() {
     if (!hasTeam) {
       return <Navigate to="/onboarding" replace />;
     }
-    return <Navigate to="/meetings" replace />;
+    return <Navigate to="/overview" replace />;
   }
 
   return <Outlet />;
@@ -75,7 +76,7 @@ function OnboardingRoute() {
   }
 
   if (hasTeam) {
-    return <Navigate to="/meetings" replace />;
+    return <Navigate to="/overview" replace />;
   }
 
   return <OnboardingPage />;
@@ -101,13 +102,14 @@ export default function App() {
         {/* Authenticated Team Routes */}
         <Route element={<ProtectedRoute />}>
           <Route element={<AppLayout />}>
+            <Route path="/overview" element={<OverviewPage />} />
             <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/meetings/:id" element={<MeetingDetailPage />} />
             <Route path="/tasks" element={<TasksPage />} />
             <Route path="/ask" element={<AskPage />} />
             <Route path="/team" element={<TeamPage />} />
             <Route path="/workspace" element={<Navigate to="/team" replace />} />
-            <Route path="/" element={<Navigate to="/meetings" replace />} />
+            <Route path="/" element={<Navigate to="/overview" replace />} />
           </Route>
         </Route>
 
