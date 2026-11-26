@@ -307,23 +307,23 @@ Do the steps in order and verify each one before the next. Every step is split i
   *Done when:* the list matches the API for both roles and filters work.
 - [x] **3.5 Create and edit UI (1.5–2 h).** A simple modal for create and edit; buttons shown or hidden by role (the server still decides).
   *Done when:* an owner and a member each see only the actions §5.1 gives them.
-- [ ] **3.6 Hand check and tests (1–2 h).** Run the whole §5.1 task table by hand with two accounts.
+- [x] **3.6 Hand check and tests (1–2 h).** Run the whole §5.1 task table by hand with two accounts.
   *Done when:* the owner and the member can create, assign, update and delete tasks exactly as §5.1 says.
 
 **Tests:** *authorization:* the table-driven test of 3.1. *database integrity:* 3.3.
 
 ### Step 4 — TXT upload and transcript extraction (8–12 h)
-- [ ] **4.1 R2 (1–1.5 h).** Private bucket (no public `r2.dev` URL, no custom public domain); one API token scoped to that bucket with object read and write; S3 client with the R2 endpoint and region `auto` (Appendix C; confirm in the dashboard).
+- [x] **4.1 R2 (1–1.5 h).** Private bucket (no public `r2.dev` URL, no custom public domain); one API token scoped to that bucket with object read and write; S3 client with the R2 endpoint and region `auto` (Appendix C; confirm in the dashboard).
   *Done when:* an object can be written and read back from code, and its URL opened in a private window is denied.
-- [ ] **4.2 Upload endpoint (2–3 h).** `POST /meetings` (D8): extension, size, UTF-8 and NUL checks, the D15 length estimate, put to R2, then one transaction creating the meeting (`queued`) and its job; delete the object on failure (best effort).
+- [x] **4.2 Upload endpoint (2–3 h).** `POST /meetings` (D8): extension, size, UTF-8 and NUL checks, the D15 length estimate, put to R2, then one transaction creating the meeting (`queued`) and its job; delete the object on failure (best effort).
   *Done when:* a good TXT is stored privately and creates a queued meeting; a renamed binary, an empty file, an oversized file and an over-limit transcript are each refused with a clear message and store nothing.
-- [ ] **4.3 Worker and extraction step (2–3 h).** The in-process loop of D10 (one job at a time, boot check marks interrupted jobs failed, try/catch on every job); the extraction step saves the transcript.
+- [x] **4.3 Worker and extraction step (2–3 h).** The in-process loop of D10 (one job at a time, boot check marks interrupted jobs failed, try/catch on every job); the extraction step saves the transcript.
   *Done when:* killing the API mid-job and restarting leaves the meeting `failed` with a working Retry.
-- [ ] **4.4 Meeting routes (0.5–1 h).** List, detail (with status), rename, transcript, retry. **No DELETE route.**
+- [x] **4.4 Meeting routes (0.5–1 h).** List, detail (with status), rename, transcript, retry. **No DELETE route.**
   *Done when:* a request for another team's meeting returns 404 and `DELETE /meetings/:id` returns 404 or 405.
-- [ ] **4.5 Upload and meeting UI (2–2.5 h).** File picker, size and type errors, real upload progress, meetings list with a status badge, meeting detail with the step line (§5.3) and a Transcript tab.
+- [x] **4.5 Upload and meeting UI (2–2.5 h).** File picker, size and type errors, real upload progress, meetings list with a status badge, meeting detail with the step line (§5.3) and a Transcript tab.
   *Done when:* a TXT uploads, shows its steps, and its text appears in the Transcript tab.
-- [ ] **4.6 Tests and hand check (0.5–1 h).**
+- [x] **4.6 Tests and hand check (0.5–1 h).**
   *Done when:* the tests below pass.
 
 **Tests:** *security:* a renamed non-text file, an empty file, an oversized file and a transcript over the token limit (`TRANSCRIPT_TOO_LONG`, nothing stored, nothing truncated) are rejected; a user from another team gets 404 on meeting routes; no delete route.
