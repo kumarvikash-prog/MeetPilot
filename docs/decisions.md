@@ -38,3 +38,8 @@ One line per non-obvious decision an agent or developer makes ("Chose X over Y b
 - D34: Analysis graph (LangGraph) inside /analyze only: 4 nodes (extract, verify, repair, finalize) with one conditional edge for bounded evidence repair.
 - D35: Evaluation and Phase 2: Evaluation script measures evidence match/support rates; Phase 2 (section-based parallel extraction) is not built now.
 - D36: Action-item states: pending, approved, rejected; converted is when a task references it (UNIQUE tasks.source_action_item_id).
+- D37: Python 3.12 AI stack verified (uv lock): langchain-core==1.8.5, langchain-google-genai==4.5.3, langgraph==1.2.24; ChatGoogleGenerativeAI.with_structured_output defaults to method="json_schema" and returns Pydantic BaseModel instances (verified live).
+- D38: Flash model ID: gemini-3.8-flash is current stable (1,048,576 input / 65,536 output tokens, Gemini API docs) with gemini-3.6-flash verified live as fallback (gemini-2.5-flash returns 404 NOT_FOUND for new users); MAX_TRANSCRIPT_TOKENS stays 100,000 leaving >900k tokens headroom (D15).
+- D39: Embeddings verified live: GoogleGenerativeAIEmbeddings(model="gemini-embedding-001") supports output_dimensionality=1536 (2,048 max input tokens, docs) and separate task_type="RETRIEVAL_DOCUMENT" (embed_documents) vs "RETRIEVAL_QUERY" (embed_query) (D16).
+- D40: Token counting verified: ChatGoogleGenerativeAI.get_num_tokens(text) works live, backed by google-genai client.models.count_tokens (Gemini API docs).
+- D41: Gemini API data handling (ai.google.dev terms): Free Tier inputs may be used for model improvement/human review; Paid Tier inputs are not used to train models (short-term abuse logging only). Disclosed via an honest notice in UploadTranscriptPanel.tsx.
