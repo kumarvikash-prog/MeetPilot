@@ -1,6 +1,32 @@
 import path from 'node:path';
+import { z } from 'zod';
 import { config } from '../config.js';
 import { AppError } from '../utils/errors.js';
+
+export const meetingIdParamSchema = z.object({
+  id: z.string().uuid('Invalid meeting ID format'),
+});
+
+export const listMeetingsQuerySchema = z
+  .object({
+    limit: z.coerce.number().int().min(1).max(100).default(20),
+    offset: z.coerce.number().int().min(0).default(0),
+  })
+  .strict();
+
+export type ListMeetingsQuery = z.infer<typeof listMeetingsQuerySchema>;
+
+export const renameMeetingSchema = z
+  .object({
+    title: z
+      .string({ required_error: 'Meeting title is required' })
+      .trim()
+      .min(1, 'Meeting title cannot be empty')
+      .max(255, 'Meeting title cannot exceed 255 characters'),
+  })
+  .strict();
+
+export type RenameMeetingInput = z.infer<typeof renameMeetingSchema>;
 
 export interface ValidatedTranscript {
   text: string;

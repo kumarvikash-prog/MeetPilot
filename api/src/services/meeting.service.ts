@@ -1,13 +1,64 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq } from 'drizzle-orm';
-import { db, meetings, aiJobs } from '../db/index.js';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import {
+  db,
+  meetings,
+  aiJobs,
+  meetingTranscripts,
+  meetingAnalyses,
+  users,
+} from '../db/index.js';
 import { storageService, type StorageService } from './storage.service.js';
 import { jobWorker } from './worker.service.js';
 import {
   validateUploadedTranscript,
   resolveMeetingTitle,
+  type ListMeetingsQuery,
 } from '../validators/meeting.validator.js';
 import { AppError, NotFoundError } from '../utils/errors.js';
+
+export interface MeetingDetail {
+  id: string;
+  workspaceId: string;
+  title: string;
+  uploadedByUserId: string;
+  processingStatus: 'queued' | 'processing' | 'completed' | 'failed';
+  status: 'queued' | 'processing' | 'completed' | 'failed';
+  stage: 'extracting' | 'analyzing' | 'indexing' | null;
+  error: string | null;
+  hasAnalysis: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+  completedAt: Date | null;
+  uploadedBy?: {
+    id: string;
+    displayName: string;
+    email: string;
+  };
+}
+
+function formatMeetingDetail(
+  meeting: typeof meetings.$inferSelect,
+  uploader: { id: string | null; displayName: string | null; email: string | null } | null,
+  latestJob: { stage: 'extracting' | 'analyzing' | 'indexing' | null; error: string | null } | undefined,
+  hasAnalysis: boolean,
+): MeetingDetail {
+  return {
+    ...meeting,
+    status: meeting.processingStatus,
+    stage: latestJob?.stage ?? null,
+    error: latestJob?.error ?? null,
+    hasAnalysis,
+    uploadedBy:
+      uploader?.id && uploader.displayName && uploader.email
+        ? {
+            id: uploader.id,
+            displayName: uploader.displayName,
+            email: uploader.email,
+          }
+        : undefined,
+  };
+}
 
 export interface CreateMeetingFromUploadInput {
   workspaceId: string;
@@ -54,8 +105,9 @@ export class MeetingService {
           .returning();
 
         return [createdMeeting, createdJob];
-      });
+      }); 
 
+      // As user uploaded transcript, JobWorker wakeup, no need to wait for 5 seconds
       jobWorker.wakeUp();
 
       return {
@@ -119,6 +171,179 @@ export class MeetingService {
 
     jobWorker.wakeUp();
     return result;
+  }
+
+  async listMeetings(
+    workspaceId: string,
+    query: ListMeetingsQuery,
+  ): Promise<{ meetings: MeetingDetail[]; total: number }> {
+    const whereClause = eq(meetings.workspaceId, workspaceId);
+
+    const [countRes] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(meetings)
+      .where(whereClause);
+
+    const total = countRes?.count ?? 0;
+
+    const rows = await db
+      .select({
+        meeting: meetings,
+        uploader: {
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        },
+      })
+      .from(meetings)
+      .leftJoin(users, eq(meetings.uploadedByUserId, users.id))
+      .where(whereClause)
+      .orderBy(desc(meetings.createdAt))
+      .limit(query.limit)
+      .offset(query.offset);
+
+    if (rows.length === 0) {
+      return { meetings: [], total };
+    }
+
+    const meetingIds = rows.map((r) => r.meeting.id);
+
+    const [jobRows, analysisRows] = await Promise.all([
+      db
+        .select({
+          meetingId: aiJobs.meetingId,
+          stage: aiJobs.stage,
+          error: aiJobs.error,
+        })
+        .from(aiJobs)
+        .where(and(eq(aiJobs.workspaceId, workspaceId), inArray(aiJobs.meetingId, meetingIds)))
+        .orderBy(desc(aiJobs.createdAt)),
+      db
+        .select({ meetingId: meetingAnalyses.meetingId })
+        .from(meetingAnalyses)
+        .where(
+          and(
+            eq(meetingAnalyses.workspaceId, workspaceId),
+            inArray(meetingAnalyses.meetingId, meetingIds),
+          ),
+        ),
+    ]);
+
+    const latestJobMap = new Map<
+      string,
+      { stage: 'extracting' | 'analyzing' | 'indexing' | null; error: string | null }
+    >();
+    for (const j of jobRows) {
+      if (!latestJobMap.has(j.meetingId)) {
+        latestJobMap.set(j.meetingId, { stage: j.stage, error: j.error });
+      }
+    }
+    const analysisSet = new Set(analysisRows.map((a) => a.meetingId));
+
+    return {
+      meetings: rows.map((r) =>
+        formatMeetingDetail(
+          r.meeting,
+          r.uploader,
+          latestJobMap.get(r.meeting.id),
+          analysisSet.has(r.meeting.id),
+        ),
+      ),
+      total,
+    };
+  }
+
+  async getMeetingById(workspaceId: string, meetingId: string): Promise<MeetingDetail> {
+    const [row] = await db
+      .select({
+        meeting: meetings,
+        uploader: {
+          id: users.id,
+          displayName: users.displayName,
+          email: users.email,
+        },
+      })
+      .from(meetings)
+      .leftJoin(users, eq(meetings.uploadedByUserId, users.id))
+      .where(and(eq(meetings.id, meetingId), eq(meetings.workspaceId, workspaceId)))
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundError('Meeting not found');
+    }
+
+    const [[latestJob], [analysisRow]] = await Promise.all([
+      db
+        .select({ stage: aiJobs.stage, error: aiJobs.error })
+        .from(aiJobs)
+        .where(and(eq(aiJobs.meetingId, meetingId), eq(aiJobs.workspaceId, workspaceId)))
+        .orderBy(desc(aiJobs.createdAt))
+        .limit(1),
+      db
+        .select({ id: meetingAnalyses.id })
+        .from(meetingAnalyses)
+        .where(
+          and(
+            eq(meetingAnalyses.meetingId, meetingId),
+            eq(meetingAnalyses.workspaceId, workspaceId),
+          ),
+        )
+        .limit(1),
+    ]);
+
+    return formatMeetingDetail(row.meeting, row.uploader, latestJob, Boolean(analysisRow));
+  }
+
+  async renameMeeting(
+    workspaceId: string,
+    meetingId: string,
+    title: string,
+  ): Promise<MeetingDetail> {
+    const [updated] = await db
+      .update(meetings)
+      .set({ title })
+      .where(and(eq(meetings.id, meetingId), eq(meetings.workspaceId, workspaceId)))
+      .returning({ id: meetings.id });
+
+    if (!updated) {
+      throw new NotFoundError('Meeting not found');
+    }
+
+    return this.getMeetingById(workspaceId, meetingId);
+  }
+
+  async getMeetingTranscript(workspaceId: string, meetingId: string) {
+    const [meeting] = await db
+      .select({ id: meetings.id })
+      .from(meetings)
+      .where(and(eq(meetings.id, meetingId), eq(meetings.workspaceId, workspaceId)))
+      .limit(1);
+
+    if (!meeting) {
+      throw new NotFoundError('Meeting not found');
+    }
+
+    const [transcript] = await db
+      .select({
+        id: meetingTranscripts.id,
+        meetingId: meetingTranscripts.meetingId,
+        content: meetingTranscripts.content,
+        createdAt: meetingTranscripts.createdAt,
+      })
+      .from(meetingTranscripts)
+      .where(
+        and(
+          eq(meetingTranscripts.meetingId, meetingId),
+          eq(meetingTranscripts.workspaceId, workspaceId),
+        ),
+      )
+      .limit(1);
+
+    if (!transcript) {
+      throw new NotFoundError('Transcript not available yet');
+    }
+
+    return transcript;
   }
 }
 

@@ -43,3 +43,9 @@ meetingRouter.post(
   },
   MeetingController.uploadMeeting,
 );
+
+meetingRouter.get('/', MeetingController.listMeetings);
+meetingRouter.get('/:id', MeetingController.getMeeting);
+meetingRouter.patch('/:id', MeetingController.renameMeeting);
+meetingRouter.get('/:id/transcript', MeetingController.getMeetingTranscript);
+meetingRouter.post('/:id/retry', MeetingController.retryMeeting);

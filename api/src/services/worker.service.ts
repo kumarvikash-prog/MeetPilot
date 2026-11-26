@@ -163,12 +163,13 @@ export class JobWorkerService {
     if (!this.running) {
       return;
     }
-
+    // Cancel the 5-second sleep timer immediately!
     if (this.timer) {
       clearTimeout(this.timer);
       this.timer = null;
     }
 
+    // If currently processing a job, schedule wake-up after current job completes
     if (this.currentDrainPromise) {
       this.pendingWakeUp = true;
       return;
@@ -198,12 +199,13 @@ export class JobWorkerService {
       );
     }
 
+    // polling for next job
     if (this.running) {
       this.timer = setTimeout(() => {
         this.timer = null;
         this.wakeUp();
-      }, this.pollIntervalMs);
-      this.timer.unref();
+      }, this.pollIntervalMs); // Sleeps for 5,000 ms (5 seconds)
+      this.timer.unref(); // Prevents Node.js from waiting for the timer to complete
     }
   }
 
