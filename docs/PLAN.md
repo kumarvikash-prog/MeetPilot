@@ -321,9 +321,9 @@ Do the steps in order and verify each one before the next. Every step is split i
   *Done when:* killing the API mid-job and restarting leaves the meeting `failed` with a working Retry.
 - [x] **4.4 Meeting routes (0.5–1 h).** List, detail (with status), rename, transcript, retry. **No DELETE route.**
   *Done when:* a request for another team's meeting returns 404 and `DELETE /meetings/:id` returns 404 or 405.
-- [ ] **4.5 Upload and meeting UI (2–2.5 h).** File picker, size and type errors, real upload progress, meetings list with a status badge, meeting detail with the step line (§5.3) and a Transcript tab.
+- [x] **4.5 Upload and meeting UI (2–2.5 h).** File picker, size and type errors, real upload progress, meetings list with a status badge, meeting detail with the step line (§5.3) and a Transcript tab.
   *Done when:* a TXT uploads, shows its steps, and its text appears in the Transcript tab.
-- [ ] **4.6 Tests and hand check (0.5–1 h).**
+- [x] **4.6 Tests and hand check (0.5–1 h).**
   *Done when:* the tests below pass.
 
 **Tests:** *security:* a renamed non-text file, an empty file, an oversized file and a transcript over the token limit (`TRANSCRIPT_TOO_LONG`, nothing stored, nothing truncated) are rejected; a user from another team gets 404 on meeting routes; no delete route.
