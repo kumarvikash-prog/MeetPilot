@@ -1,4 +1,5 @@
 import os
+from typing import Any
 
 from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
@@ -26,13 +27,14 @@ class ExtractionError(Exception):
     """Raised when extraction fails schema validation after the one allowed retry (D15)."""
 
 
-def _make_chain(model: str):
-    llm = ChatGoogleGenerativeAI(
-        model=model,
-        # We control retries ourselves (exactly one, on ValidationError only)
-        max_retries=0,
-        timeout=60,
-    )
+def _make_chain(model: str, llm: Any = None):
+    if llm is None:
+        llm = ChatGoogleGenerativeAI(
+            model=model,
+            # We control retries ourselves (exactly one, on ValidationError only)
+            max_retries=0,
+            timeout=60,
+        )
     return EXTRACTION_PROMPT | llm.with_structured_output(ExtractionResult)
 
 
@@ -41,14 +43,14 @@ def _is_schema_error(exc: Exception) -> bool:
     return isinstance(exc, (ValidationError, ValueError, AssertionError))
 
 
-def _invoke(transcript: str, model: str) -> ExtractionResult:
-    result = _make_chain(model).invoke({"transcript": transcript})
+def _invoke(transcript: str, model: str, llm: Any = None) -> ExtractionResult:
+    result = _make_chain(model, llm=llm).invoke({"transcript": transcript})
     if not isinstance(result, ExtractionResult):
         raise ValueError(f"Unexpected output type: {type(result)}")
     return result
 
 
-def extract_from_transcript(transcript: str) -> ExtractionResult:
+def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionResult:
     """Extract summary, key points, decisions and action items from a meeting transcript.
 
     Raises TranscriptTooLongError if the transcript exceeds MAX_TRANSCRIPT_TOKENS.
@@ -56,13 +58,30 @@ def extract_from_transcript(transcript: str) -> ExtractionResult:
     or if both models are unavailable.
     Never logs transcript content.
     """
-    llm = ChatGoogleGenerativeAI(model=_MODEL, max_retries=0, timeout=60)
-    token_count = llm.get_num_tokens(transcript)
+    token_llm = (
+        llm if llm is not None else ChatGoogleGenerativeAI(model=_MODEL, max_retries=0, timeout=60)
+    )
+    token_count = token_llm.get_num_tokens(transcript)
     if token_count > _MAX_TOKENS:
         raise TranscriptTooLongError(
             f"Transcript is {token_count} tokens; limit is {_MAX_TOKENS}. "
             "Upload a shorter transcript."
         )
+
+    # Custom/fake llm injected (tests) runs attempt + single schema retry without network fallback
+    if llm is not None:
+        try:
+            return _invoke(transcript, _MODEL, llm=llm)
+        except Exception as exc:
+            if not _is_schema_error(exc):
+                raise ExtractionError("Extraction failed on provided model.") from exc
+        try:
+            return _invoke(transcript, _MODEL, llm=llm)
+        except Exception as exc:
+            raise ExtractionError(
+                "Extraction output failed schema validation after one retry. "
+                "Malformed output will not be saved."
+            ) from exc
 
     # --- Attempt 1 ---
     primary_schema_failed = False
