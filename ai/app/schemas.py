@@ -31,3 +31,19 @@ class ExtractionResult(BaseModel):
     key_points: list[KeyPoint]
     decisions: list[DecisionItem]
     action_items: list[ActionItem]
+
+
+class VerifiedDecisionItem(DecisionItem):
+    # Populated exclusively in Python by verifier.py, never by the LLM (D13)
+    evidence_verified: bool = False
+
+
+class VerifiedActionItem(ActionItem):
+    evidence_verified: bool = False
+
+
+class VerifiedExtractionResult(BaseModel):
+    summary: str = Field(min_length=1)
+    key_points: list[KeyPoint]
+    decisions: list[VerifiedDecisionItem]
+    action_items: list[VerifiedActionItem]
