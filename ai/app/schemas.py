@@ -47,3 +47,20 @@ class VerifiedExtractionResult(BaseModel):
     key_points: list[KeyPoint]
     decisions: list[VerifiedDecisionItem]
     action_items: list[VerifiedActionItem]
+
+
+class RepairTarget(BaseModel):
+    item_id: str = Field(min_length=1)
+    kind: Literal["decision", "action_item"]
+    title: str
+    description: str | None = None
+    current_excerpt: str
+
+
+class RepairPatch(BaseModel):
+    item_id: str = Field(min_length=1)
+    repaired_excerpt: str | None = None
+
+
+class RepairResponse(BaseModel):
+    repairs: list[RepairPatch]
