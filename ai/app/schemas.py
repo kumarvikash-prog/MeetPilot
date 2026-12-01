@@ -1,6 +1,6 @@
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
 
 class KeyPoint(BaseModel):
@@ -64,3 +64,23 @@ class RepairPatch(BaseModel):
 
 class RepairResponse(BaseModel):
     repairs: list[RepairPatch]
+
+
+class AnalyzeRequest(BaseModel):
+    transcript: str = Field(min_length=1)
+
+    @field_validator("transcript")
+    @classmethod
+    def _transcript_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Transcript must not be empty or whitespace-only.")
+        return value
+
+
+class ErrorDetail(BaseModel):
+    code: str
+    message: str
+
+
+class ErrorResponse(BaseModel):
+    error: ErrorDetail

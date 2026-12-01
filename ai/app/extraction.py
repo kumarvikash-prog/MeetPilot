@@ -24,7 +24,15 @@ class TranscriptTooLongError(Exception):
 
 
 class ExtractionError(Exception):
-    """Raised when extraction fails schema validation after the one allowed retry (D15)."""
+    """Base error raised when extraction cannot produce a valid ExtractionResult (D15)."""
+
+
+class ExtractionSchemaError(ExtractionError):
+    """Raised when extraction output fails schema validation after the one allowed retry (D15)."""
+
+
+class ModelUnavailableError(ExtractionError):
+    """Raised when primary and fallback models fail transiently."""
 
 
 def _make_chain(model: str, llm: Any = None):
@@ -74,11 +82,11 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
             return _invoke(transcript, _MODEL, llm=llm)
         except Exception as exc:
             if not _is_schema_error(exc):
-                raise ExtractionError("Extraction failed on provided model.") from exc
+                raise ModelUnavailableError("Extraction failed on provided model.") from exc
         try:
             return _invoke(transcript, _MODEL, llm=llm)
         except Exception as exc:
-            raise ExtractionError(
+            raise ExtractionSchemaError(
                 "Extraction output failed schema validation after one retry. "
                 "Malformed output will not be saved."
             ) from exc
@@ -98,7 +106,7 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
                 if _is_schema_error(fb_exc):
                     primary_schema_failed = True
                 else:
-                    raise ExtractionError(
+                    raise ModelUnavailableError(
                         "Model unavailable on both primary and fallback. Try again later."
                     ) from fb_exc
 
@@ -111,7 +119,7 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
         return _invoke(transcript, _MODEL)
     except Exception as exc:
         if _is_schema_error(exc):
-            raise ExtractionError(
+            raise ExtractionSchemaError(
                 "Extraction output failed schema validation after one retry. "
                 "Malformed output will not be saved."
             ) from exc
@@ -119,6 +127,11 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
         try:
             return _invoke(transcript, _FALLBACK_MODEL)
         except Exception as inner:
-            raise ExtractionError(
+            if _is_schema_error(inner):
+                raise ExtractionSchemaError(
+                    "Extraction output failed schema validation after one retry. "
+                    "Malformed output will not be saved."
+                ) from inner
+            raise ModelUnavailableError(
                 "Extraction failed after retry and fallback. Try again later."
             ) from inner

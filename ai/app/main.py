@@ -1,11 +1,84 @@
+import asyncio
 import hmac
+import json
+import logging
 import os
+import time
+from collections import deque
+from collections.abc import Callable
 
-from fastapi import FastAPI, Request
+import anyio
+from fastapi import Depends, FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.types import ASGIApp, Receive, Scope, Send
+
+from app.extraction import (
+    ExtractionError,
+    ExtractionSchemaError,
+    ModelUnavailableError,
+    TranscriptTooLongError,
+)
+from app.graph import run_analysis_graph
+from app.schemas import AnalyzeRequest, ErrorDetail, ErrorResponse, VerifiedExtractionResult
+
+logger = logging.getLogger("meetpilot.ai")
 
 _DOCS_ENABLED = os.environ.get("DOCS_ENABLED", "false").lower() == "true"
+_RATE_WINDOW_SECONDS = 60.0
+_rate_limit_timestamps: deque[float] = deque()
+
+AnalysisRunner = Callable[[str], VerifiedExtractionResult]
+
+
+class _RateLimitExceededError(Exception):
+    pass
+
+
+def _error_payload(code: str, message: str) -> dict:
+    return ErrorResponse(error=ErrorDetail(code=code, message=message)).model_dump()
+
+
+def _error_response(status_code: int, code: str, message: str) -> JSONResponse:
+    return JSONResponse(status_code=status_code, content=_error_payload(code, message))
+
+
+async def _send_error_json(send: Send, status_code: int, code: str, message: str) -> None:
+    body = json.dumps(_error_payload(code, message)).encode("utf-8")
+    await send(
+        {
+            "type": "http.response.start",
+            "status": status_code,
+            "headers": [
+                (b"content-type", b"application/json"),
+                (b"content-length", str(len(body)).encode("ascii")),
+            ],
+        }
+    )
+    await send({"type": "http.response.body", "body": body})
+
+
+def reset_rate_limiter() -> None:
+    """Clear rate-limit state (used by tests)."""
+    _rate_limit_timestamps.clear()
+
+
+def check_ai_rate_limit() -> None:
+    """Enforce a sliding-window per-minute limit across AI routes (D24)."""
+    limit = int(os.environ.get("AI_RATE_LIMIT_PER_MINUTE", "60"))
+    now = time.monotonic()
+    cutoff = now - _RATE_WINDOW_SECONDS
+    while _rate_limit_timestamps and _rate_limit_timestamps[0] <= cutoff:
+        _rate_limit_timestamps.popleft()
+    if len(_rate_limit_timestamps) >= limit:
+        raise _RateLimitExceededError()
+    _rate_limit_timestamps.append(now)
+
+
+def get_analysis_runner() -> AnalysisRunner:
+    return run_analysis_graph
+
 
 app = FastAPI(
     title="MeetPilot AI Service",
@@ -15,11 +88,73 @@ app = FastAPI(
 )
 
 
+class MaxBodySizeMiddleware:
+    """Reject requests whose body exceeds MAX_REQUEST_BYTES before JSON parsing (D24)."""
+
+    def __init__(self, asgi_app: ASGIApp):
+        self.app = asgi_app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        max_bytes = int(os.environ.get("MAX_REQUEST_BYTES", "10485760"))
+        headers = {k.lower(): v for k, v in scope.get("headers", [])}
+        raw_length = headers.get(b"content-length")
+        if raw_length is not None:
+            try:
+                content_length = int(raw_length)
+            except ValueError:
+                content_length = -1
+            if content_length < 0 or content_length > max_bytes:
+                await _send_error_json(
+                    send,
+                    413,
+                    "PAYLOAD_TOO_LARGE",
+                    f"Request body exceeds {max_bytes} bytes limit.",
+                )
+                return
+
+        chunks: list[bytes] = []
+        total_bytes = 0
+        while True:
+            message = await receive()
+            if message["type"] == "http.disconnect":
+                return
+            if message["type"] != "http.request":
+                continue
+            chunk = message.get("body", b"")
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                await _send_error_json(
+                    send,
+                    413,
+                    "PAYLOAD_TOO_LARGE",
+                    f"Request body exceeds {max_bytes} bytes limit.",
+                )
+                return
+            chunks.append(chunk)
+            if not message.get("more_body", False):
+                break
+
+        body_sent = False
+
+        async def replay_receive():
+            nonlocal body_sent
+            if not body_sent:
+                body_sent = True
+                return {"type": "http.request", "body": b"".join(chunks), "more_body": False}
+            return await receive()
+
+        await self.app(scope, replay_receive, send)
+
+
 class AIKeyMiddleware(BaseHTTPMiddleware):
     """Reject any request that lacks the correct X-AI-Key header.
 
     /health is public so Render and monitoring can reach it without the key.
-    All other routes require the shared Express ↔ FastAPI secret (D24).
+    All other routes require the shared Express <-> FastAPI secret (D24).
     """
 
     async def dispatch(self, request: Request, call_next):
@@ -36,7 +171,20 @@ class AIKeyMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+# Registered inner-first so AIKeyMiddleware verifies auth before reading any request body
+app.add_middleware(MaxBodySizeMiddleware)
 app.add_middleware(AIKeyMiddleware)
+
+
+@app.exception_handler(_RateLimitExceededError)
+async def _rate_limit_handler(_request: Request, _exc: _RateLimitExceededError):
+    return _error_response(429, "RATE_LIMITED", "Rate limit exceeded. Try again later.")
+
+
+@app.exception_handler(RequestValidationError)
+async def _validation_error_handler(_request: Request, _exc: RequestValidationError):
+    # Omit Pydantic `input` details so transcript text is never echoed or logged (D24)
+    return _error_response(422, "VALIDATION_ERROR", "Invalid request payload.")
 
 
 @app.get("/health")
@@ -46,8 +194,54 @@ async def health_check():
 
 @app.get("/health/verify")
 async def health_verify():
-    """Authenticated health check for internal services (Express ↔ FastAPI).
+    """Authenticated health check for internal services (Express <-> FastAPI).
 
     Verifies the shared X-AI-Key via AIKeyMiddleware (D24).
     """
     return {"status": "ok", "service": "meetpilot-ai", "authenticated": True}
+
+
+@app.post(
+    "/analyze",
+    response_model=VerifiedExtractionResult,
+    dependencies=[Depends(check_ai_rate_limit)],
+)
+async def analyze_transcript(
+    payload: AnalyzeRequest,
+    runner: AnalysisRunner = Depends(get_analysis_runner),
+):
+    """Run the bounded analysis graph on a transcript and return verified output (D15, D34)."""
+    timeout_seconds = float(os.environ.get("AI_ANALYZE_TIMEOUT_SECONDS", "110"))
+    started_at = time.monotonic()
+
+    def _elapsed_ms() -> int:
+        return int((time.monotonic() - started_at) * 1000)
+
+    try:
+        result = await asyncio.wait_for(
+            anyio.to_thread.run_sync(runner, payload.transcript),
+            timeout=timeout_seconds,
+        )
+    except TranscriptTooLongError as exc:
+        logger.warning("analyze rejected code=TRANSCRIPT_TOO_LONG duration_ms=%d", _elapsed_ms())
+        return _error_response(400, "TRANSCRIPT_TOO_LONG", str(exc))
+    except ExtractionSchemaError as exc:
+        logger.warning("analyze failed code=EXTRACTION_SCHEMA_FAILED duration_ms=%d", _elapsed_ms())
+        return _error_response(502, "EXTRACTION_SCHEMA_FAILED", str(exc))
+    except (ModelUnavailableError, ExtractionError) as exc:
+        logger.warning("analyze failed code=AI_MODEL_ERROR duration_ms=%d", _elapsed_ms())
+        return _error_response(502, "AI_MODEL_ERROR", str(exc))
+    except TimeoutError:
+        logger.warning("analyze failed code=AI_TIMEOUT duration_ms=%d", _elapsed_ms())
+        return _error_response(504, "AI_TIMEOUT", "Analysis timed out. Try again later.")
+    except Exception:
+        logger.error("analyze failed code=INTERNAL_ERROR duration_ms=%d", _elapsed_ms())
+        return _error_response(500, "INTERNAL_ERROR", "Analysis failed due to an internal error.")
+
+    logger.info(
+        "analyze completed decisions=%d action_items=%d duration_ms=%d",
+        len(result.decisions),
+        len(result.action_items),
+        _elapsed_ms(),
+    )
+    return result
