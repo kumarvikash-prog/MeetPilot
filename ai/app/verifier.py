@@ -41,6 +41,7 @@ def verify_extraction(
         norm_excerpt = normalize_for_verification(excerpt)
         return bool(norm_excerpt) and norm_excerpt in norm_transcript
 
+    # Using List Comprehension to verify each decision
     verified_decisions = [
         VerifiedDecisionItem(
             **d.model_dump(exclude={"evidence_verified"}),
