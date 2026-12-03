@@ -420,7 +420,11 @@ export default function MeetingDetailPage() {
                 <Calendar aria-hidden="true" className="w-3.5 h-3.5 text-slate-400" />
                 <time dateTime={meeting.createdAt}>{formatLongDate(meeting.createdAt)}</time>
               </span>
-              <MeetingStatusBadge status={meeting.status} stage={meeting.stage} />
+              <MeetingStatusBadge
+                status={meeting.status}
+                stage={meeting.stage}
+                hasAnalysis={meeting.hasAnalysis}
+              />
               <span className="inline-flex items-center gap-1.5">
                 <span className="w-5 h-5 rounded-full bg-indigo-100 text-indigo-700 text-[10px] font-semibold inline-flex items-center justify-center">
                   {uploaderInitials}

@@ -98,10 +98,31 @@ export class JobWorkerService {
     let currentStage: 'extracting' | 'analyzing' | 'indexing' = 'extracting';
 
     try {
+      // Check D11 skip-if-done markers up front so retries resume directly at the pending stage
+      const [[existingTranscript], [existingAnalysis]] = await Promise.all([
+        db
+          .select({ id: meetingTranscripts.id, content: meetingTranscripts.content })
+          .from(meetingTranscripts)
+          .where(eq(meetingTranscripts.meetingId, job.meetingId))
+          .limit(1),
+        db
+          .select({ id: meetingAnalyses.id })
+          .from(meetingAnalyses)
+          .where(eq(meetingAnalyses.meetingId, job.meetingId))
+          .limit(1),
+      ]);
+
+      currentStage =
+        existingTranscript && existingAnalysis
+          ? 'indexing'
+          : existingTranscript
+            ? 'analyzing'
+            : 'extracting';
+
       await db.transaction(async (tx) => {
         await tx
           .update(aiJobs)
-          .set({ status: 'processing', stage: 'extracting', error: null })
+          .set({ status: 'processing', stage: currentStage, error: null })
           .where(eq(aiJobs.id, job.id));
         await tx
           .update(meetings)
@@ -110,12 +131,6 @@ export class JobWorkerService {
       });
 
       // Stage 1: Extracting (D11 skip-if-done)
-      const [existingTranscript] = await db
-        .select({ id: meetingTranscripts.id, content: meetingTranscripts.content })
-        .from(meetingTranscripts)
-        .where(eq(meetingTranscripts.meetingId, job.meetingId))
-        .limit(1);
-
       let transcriptContent = existingTranscript?.content;
       if (!existingTranscript) {
         const rawText = await this.storage.getTranscript(job.workspaceId, job.meetingId);
@@ -138,19 +153,15 @@ export class JobWorkerService {
       }
 
       // Stage 2: Analyzing (Step 5.9, D11 skip-if-done, D14)
-      currentStage = 'analyzing';
-      await db
-        .update(aiJobs)
-        .set({ stage: 'analyzing', error: null })
-        .where(eq(aiJobs.id, job.id));
-
-      const [existingAnalysis] = await db
-        .select({ id: meetingAnalyses.id })
-        .from(meetingAnalyses)
-        .where(eq(meetingAnalyses.meetingId, job.meetingId))
-        .limit(1);
-
       if (!existingAnalysis) {
+        if (currentStage !== 'analyzing') {
+          currentStage = 'analyzing';
+          await db
+            .update(aiJobs)
+            .set({ stage: 'analyzing', error: null })
+            .where(eq(aiJobs.id, job.id));
+        }
+
         const analysisResult = await this.aiClient.analyzeTranscript(transcriptContent);
 
         await db.transaction(async (tx) => {
@@ -198,11 +209,13 @@ export class JobWorkerService {
       }
 
       // Stage 3: Indexing (Step 5.10, D11 skip-if-done, D12, D16)
-      currentStage = 'indexing';
-      await db
-        .update(aiJobs)
-        .set({ stage: 'indexing', error: null })
-        .where(eq(aiJobs.id, job.id));
+      if (currentStage !== 'indexing') {
+        currentStage = 'indexing';
+        await db
+          .update(aiJobs)
+          .set({ stage: 'indexing', error: null })
+          .where(eq(aiJobs.id, job.id));
+      }
 
       const [existingChunk] = await db
         .select({ id: meetingChunks.id })
