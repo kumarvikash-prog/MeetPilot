@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { Sparkles, ArrowRight, BookOpen } from 'lucide-react';
+import { MessageSquareText, ArrowRight, BookOpen } from 'lucide-react';
 
 export default function AskPage() {
   const [question, setQuestion] = useState('');
@@ -13,7 +13,7 @@ export default function AskPage() {
       {/* Header */}
       <div className="text-center sm:text-left border-b border-slate-200 pb-4">
         <h1 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2 justify-center sm:justify-start">
-          <Sparkles className="w-5 h-5 text-indigo-600" />
+          <MessageSquareText className="w-5 h-5 text-indigo-600" />
           <span>Ask Meetings</span>
         </h1>
         <p className="text-xs text-slate-500 mt-1">

@@ -1,5 +1,11 @@
-import { Check, Loader2, AlertCircle, RotateCw, Clock } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Check, Loader2, AlertCircle, RotateCw, Clock, Upload } from 'lucide-react';
 import type { JobStage, ProcessingStatus } from '../../types/meeting.ts';
+import {
+  getFailureBanner,
+  getPipelineStepStates,
+  type StepState,
+} from './meetingStatus.ts';
 
 interface PipelineStepperProps {
   status: ProcessingStatus;
@@ -20,48 +26,6 @@ const STEPS = [
   { key: 'completed', label: 'Completed' },
 ] as const;
 
-type StepState = 'done' | 'active' | 'queued' | 'failed' | 'pending';
-
-function getStepStates(status: ProcessingStatus, stage: JobStage): StepState[] {
-  if (status === 'completed') {
-    return ['done', 'done', 'done', 'done', 'done'];
-  }
-
-  if (status === 'queued') {
-    return ['done', 'queued', 'pending', 'pending', 'pending'];
-  }
-
-  const stageIndex = stage === 'analyzing' ? 2 : stage === 'indexing' ? 3 : 1;
-
-  return STEPS.map((_, idx) => {
-    if (idx < stageIndex) return 'done';
-    if (idx === stageIndex) return status === 'failed' ? 'failed' : 'active';
-    return 'pending';
-  });
-}
-
-function getFailureBanner(stage: JobStage, error: string | null) {
-  if (stage === 'analyzing') {
-    return {
-      title: 'Analysis failed. No summary or action items yet.',
-      detail: error,
-      buttonLabel: 'Retry',
-    };
-  }
-  if (stage === 'indexing') {
-    return {
-      title: "Analysis is ready, but this meeting isn't searchable yet.",
-      detail: error,
-      buttonLabel: 'Retry indexing',
-    };
-  }
-  return {
-    title: "Couldn't read this file",
-    detail: error || 'Extraction failed unexpectedly. Try again or upload a different .txt file.',
-    buttonLabel: 'Retry',
-  };
-}
-
 const stepStateDescriptions: Record<StepState, string> = {
   done: 'completed',
   active: 'in progress',
@@ -80,10 +44,10 @@ export function PipelineStepper({
   retryError = null,
   onRetry,
 }: PipelineStepperProps) {
-  const states = getStepStates(status, stage);
-  const failure = status === 'failed' ? getFailureBanner(stage, error) : null;
+  const states = getPipelineStepStates(status, stage, hasAnalysis);
+  const failure = status === 'failed' ? getFailureBanner(stage, error, hasAnalysis) : null;
   const analysisReadyIndexing =
-    hasAnalysis && (status === 'processing' || status === 'queued') && stage === 'indexing';
+    hasAnalysis && (status === 'processing' || status === 'queued');
 
   return (
     <section
@@ -203,23 +167,33 @@ export function PipelineStepper({
             </div>
           </div>
 
-          {onRetry && (
-            <button
-              type="button"
-              onClick={onRetry}
-              disabled={isRetrying}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 active:scale-[0.98] disabled:opacity-60 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] shrink-0 self-start sm:self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+          {failure.actionKind === 'upload' ? (
+            <Link
+              to="/meetings?upload=1"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] shrink-0 self-start sm:self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
             >
-              {isRetrying ? (
-                <Loader2
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
-                />
-              ) : (
-                <RotateCw aria-hidden="true" className="w-3.5 h-3.5" />
-              )}
-              <span>{isRetrying ? 'Retrying…' : failure.buttonLabel}</span>
-            </button>
+              <Upload aria-hidden="true" className="w-3.5 h-3.5" />
+              <span>{failure.buttonLabel}</span>
+            </Link>
+          ) : (
+            onRetry && (
+              <button
+                type="button"
+                onClick={onRetry}
+                disabled={isRetrying}
+                className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3 py-2 text-xs font-semibold text-white hover:bg-rose-700 active:scale-[0.98] disabled:opacity-60 transition-[background-color,transform] duration-150 ease-[var(--ease-out)] shrink-0 self-start sm:self-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500 focus-visible:ring-offset-2"
+              >
+                {isRetrying ? (
+                  <Loader2
+                    aria-hidden="true"
+                    className="w-3.5 h-3.5 animate-spin motion-reduce:animate-none"
+                  />
+                ) : (
+                  <RotateCw aria-hidden="true" className="w-3.5 h-3.5" />
+                )}
+                <span>{isRetrying ? 'Retrying…' : failure.buttonLabel}</span>
+              </button>
+            )
           )}
         </div>
       )}

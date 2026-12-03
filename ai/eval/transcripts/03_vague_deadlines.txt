@@ -1,0 +1,9 @@
+Meeting: Customer Onboarding Flow Review
+
+Samir: Let's go through the remaining tasks before our beta cohort starts onboarding.
+Elena: First, the welcome email template still points to the old help center domain. I'll update the help center links in the welcome email template next week.
+Samir: Also, we need to finalize the onboarding checklist copy before launch, ideally by Friday if possible. Can David take that?
+David: Yes, I'll rewrite the onboarding checklist copy and share a draft sometime early next quarter or whenever copy review opens—actually let's aim for before launch.
+Samir: One hard date we cannot miss is SOC2 evidence export. Our auditor needs the access-control export delivered on December 15, 2026.
+Elena: I'll generate and upload the SOC2 access-control evidence package by December 15, 2026. That is definitely high priority.
+Samir: Agreed. And we decided to keep the 3-step onboarding modal optional for invited team members so they can jump straight into their workspace.

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Upload,
   FileText,
@@ -46,6 +46,7 @@ const SORT_OPTIONS: ReadonlyArray<FilterOption<SortOption>> = [
 
 export default function MeetingsPage() {
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
 
   const [meetings, setMeetings] = useState<Meeting[]>([]);
   const [total, setTotal] = useState(0);
@@ -59,7 +60,16 @@ export default function MeetingsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSlowRequest, setIsSlowRequest] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [isUploadOpen, setIsUploadOpen] = useState(false);
+  const [isUploadOpen, setIsUploadOpen] = useState(() => searchParams.get('upload') === '1');
+
+  useEffect(() => {
+    if (searchParams.get('upload') === '1') {
+      setIsUploadOpen(true);
+      const next = new URLSearchParams(searchParams);
+      next.delete('upload');
+      setSearchParams(next, { replace: true });
+    }
+  }, [searchParams, setSearchParams]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
   const inFlightRef = useRef(false);
@@ -428,7 +438,11 @@ export default function MeetingsPage() {
                       —
                     </td>
                     <td className="py-3.5 px-3 whitespace-nowrap">
-                      <MeetingStatusBadge status={meeting.status} stage={meeting.stage} />
+                      <MeetingStatusBadge
+                        status={meeting.status}
+                        stage={meeting.stage}
+                        hasAnalysis={meeting.hasAnalysis}
+                      />
                     </td>
                     <td className="py-3.5 px-3 text-slate-500 whitespace-nowrap tabular-nums">
                       <time dateTime={meeting.updatedAt}>
@@ -477,7 +491,11 @@ export default function MeetingsPage() {
                 </div>
 
                 <div className="shrink-0">
-                  <MeetingStatusBadge status={meeting.status} stage={meeting.stage} />
+                  <MeetingStatusBadge
+                    status={meeting.status}
+                    stage={meeting.stage}
+                    hasAnalysis={meeting.hasAnalysis}
+                  />
                 </div>
               </Link>
             ))}

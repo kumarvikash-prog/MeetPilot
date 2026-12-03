@@ -1,0 +1,14 @@
+Meeting: Q4 API Reliability & Billing Sync
+Date: November 24, 2026
+
+Priya: Thanks everyone for joining. Let's review the webhook timeout errors we saw in staging yesterday and lock down the rollout plan.
+Rohan: I traced the timeouts to the billing webhook handler waiting synchronously on PDF invoice generation. If we move PDF generation to the background queue, the webhook responds in under 80 milliseconds.
+Meera: That matches what I saw in the logs. Should we make async PDF generation our standard pattern for all Stripe webhook events?
+Priya: Yes, let's decide on that. We will move all Stripe webhook PDF generation to the background worker queue and return 200 immediately after signature verification.
+Rohan: Sounds good. I will refactor the Stripe invoice webhook handler to enqueue PDF jobs and add a timeout guard by December 4, 2026.
+Meera: What about the retry policy for failed webhook jobs? Right now it retries 10 times with no jitter.
+Priya: Good catch. Let's cap webhook job retries at 5 attempts with exponential backoff.
+Meera: Got it. I'll update the retry configuration and add an alert when dead-letter count exceeds 20.
+Priya: Does that need an urgent release?
+Meera: The refactor is high priority since staging is blocked, while the dead-letter alert is medium priority and can go in after.
+Priya: Perfect. No other items from my side—let's wrap up.

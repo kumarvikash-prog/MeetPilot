@@ -1,0 +1,7 @@
+Weekly Design & Frontend Architecture Notes
+
+We opened the session discussing the navigation bar spacing on mobile viewports. Several team members noticed the secondary tabs wrap onto two lines on 375px screens. Everyone agreed to switch the secondary navigation bar to a horizontal scroll container on mobile rather than wrapping onto a second row.
+
+Next we looked at the dashboard chart library bundle size. The current charting package adds 180 KB gzipped to the main bundle. Since we only render two bar charts and one sparkline, we decided to replace the heavy charting library with lightweight custom SVG components.
+
+For follow-ups, Ananya will audit the mobile navigation overflow behavior across iOS Safari and Chrome Android. Someone also needs to benchmark the bundle size reduction after removing the old chart dependency, though we didn't pick an owner yet. Both items can wait until after the current bug-fix cycle, so normal priority is fine.

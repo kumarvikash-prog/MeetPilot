@@ -435,8 +435,9 @@ export function UploadTranscriptPanel({ onClose, onSuccess }: UploadTranscriptPa
           {/* Privacy notice */}
           <p className="flex items-start gap-2 text-xs text-slate-500">
             <Lock aria-hidden="true" className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
-            Transcript text is sent to the Gemini API for analysis. The original file is stored
-            privately for your workspace.
+            Transcript text is sent to the Google Gemini API for analysis (subject to your Gemini
+            API tier&apos;s data-handling terms). The original file is stored privately for your
+            workspace.
           </p>
 
           {/* Upload progress */}

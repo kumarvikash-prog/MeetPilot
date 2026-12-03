@@ -7,6 +7,41 @@ export interface MeetingUserSummary {
   email: string;
 }
 
+export interface MeetingKeyPoint {
+  text: string;
+}
+
+export interface MeetingAnalysis {
+  id: string;
+  summary: string;
+  keyPoints: MeetingKeyPoint[];
+  createdAt: string;
+}
+
+export interface MeetingDecision {
+  id: string;
+  title: string;
+  description: string | null;
+  sourceExcerpt: string;
+  evidenceVerified: boolean;
+  createdAt: string;
+}
+
+export interface MeetingActionItem {
+  id: string;
+  title: string;
+  description: string | null;
+  suggestedOwnerText: string | null;
+  assignedUserId: string | null;
+  dueDate: string | null;
+  priority: 'low' | 'medium' | 'high';
+  status: 'pending' | 'approved' | 'rejected';
+  sourceExcerpt: string;
+  evidenceVerified: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
 export interface Meeting {
   id: string;
   workspaceId: string;
@@ -21,6 +56,9 @@ export interface Meeting {
   updatedAt: string;
   completedAt: string | null;
   uploadedBy?: MeetingUserSummary;
+  analysis?: MeetingAnalysis | null;
+  decisions?: MeetingDecision[];
+  actionItems?: MeetingActionItem[];
 }
 
 export interface MeetingJob {

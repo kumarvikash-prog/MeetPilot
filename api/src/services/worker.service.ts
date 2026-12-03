@@ -1,14 +1,36 @@
 import { and, asc, eq, inArray } from 'drizzle-orm';
-import { db, aiJobs, meetings, meetingTranscripts } from '../db/index.js';
+import {
+  db,
+  aiJobs,
+  meetings,
+  meetingTranscripts,
+  meetingAnalyses,
+  decisions,
+  actionItems,
+  meetingChunks,
+} from '../db/index.js';
 import { storageService, type StorageService } from './storage.service.js';
+import { aiClientService, type AiClientService } from './ai-client.service.js';
 
 export function normalizeTranscriptText(raw: string): string {
   const withoutBom = raw.startsWith('\uFEFF') ? raw.slice(1) : raw;
   return withoutBom.replace(/\r\n?/g, '\n');
 }
 
+export function normalizeIsoDateOrNull(raw: string | null | undefined): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return null;
+  const parsed = new Date(`${trimmed}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== trimmed) {
+    return null;
+  }
+  return trimmed;
+}
+
 export class JobWorkerService {
   private storage: StorageService;
+  private aiClient: AiClientService;
   private pollIntervalMs: number;
   private workspaceId?: string;
   private running = false;
@@ -16,8 +38,14 @@ export class JobWorkerService {
   private currentDrainPromise: Promise<void> | null = null;
   private pendingWakeUp = false;
 
-  constructor(options?: { storage?: StorageService; pollIntervalMs?: number; workspaceId?: string }) {
+  constructor(options?: {
+    storage?: StorageService;
+    aiClient?: AiClientService;
+    pollIntervalMs?: number;
+    workspaceId?: string;
+  }) {
     this.storage = options?.storage ?? storageService;
+    this.aiClient = options?.aiClient ?? aiClientService;
     this.pollIntervalMs = options?.pollIntervalMs ?? 5_000;
     this.workspaceId = options?.workspaceId;
   }
@@ -67,11 +95,34 @@ export class JobWorkerService {
       return false;
     }
 
+    let currentStage: 'extracting' | 'analyzing' | 'indexing' = 'extracting';
+
     try {
+      // Check D11 skip-if-done markers up front so retries resume directly at the pending stage
+      const [[existingTranscript], [existingAnalysis]] = await Promise.all([
+        db
+          .select({ id: meetingTranscripts.id, content: meetingTranscripts.content })
+          .from(meetingTranscripts)
+          .where(eq(meetingTranscripts.meetingId, job.meetingId))
+          .limit(1),
+        db
+          .select({ id: meetingAnalyses.id })
+          .from(meetingAnalyses)
+          .where(eq(meetingAnalyses.meetingId, job.meetingId))
+          .limit(1),
+      ]);
+
+      currentStage =
+        existingTranscript && existingAnalysis
+          ? 'indexing'
+          : existingTranscript
+            ? 'analyzing'
+            : 'extracting';
+
       await db.transaction(async (tx) => {
         await tx
           .update(aiJobs)
-          .set({ status: 'processing', stage: 'extracting', error: null })
+          .set({ status: 'processing', stage: currentStage, error: null })
           .where(eq(aiJobs.id, job.id));
         await tx
           .update(meetings)
@@ -79,13 +130,8 @@ export class JobWorkerService {
           .where(eq(meetings.id, job.meetingId));
       });
 
-      // D11: Skip extraction if transcript row already exists
-      const [existingTranscript] = await db
-        .select({ id: meetingTranscripts.id })
-        .from(meetingTranscripts)
-        .where(eq(meetingTranscripts.meetingId, job.meetingId))
-        .limit(1);
-
+      // Stage 1: Extracting (D11 skip-if-done)
+      let transcriptContent = existingTranscript?.content;
       if (!existingTranscript) {
         const rawText = await this.storage.getTranscript(job.workspaceId, job.meetingId);
         const normalizedContent = normalizeTranscriptText(rawText);
@@ -99,28 +145,133 @@ export class JobWorkerService {
           workspaceId: job.workspaceId,
           content: normalizedContent,
         });
+        transcriptContent = normalizedContent;
       }
 
-      // Step 4 completion: Step 5d will insert analyzing & indexing stages before completed
-      await db.transaction(async (tx) => {
-        await tx
+      if (!transcriptContent) {
+        throw new Error('Missing transcript content');
+      }
+
+      // Stage 2: Analyzing (Step 5.9, D11 skip-if-done, D14)
+      if (!existingAnalysis) {
+        if (currentStage !== 'analyzing') {
+          currentStage = 'analyzing';
+          await db
+            .update(aiJobs)
+            .set({ stage: 'analyzing', error: null })
+            .where(eq(aiJobs.id, job.id));
+        }
+
+        const analysisResult = await this.aiClient.analyzeTranscript(transcriptContent);
+
+        await db.transaction(async (tx) => {
+          await tx.insert(meetingAnalyses).values({
+            meetingId: job.meetingId,
+            workspaceId: job.workspaceId,
+            summary: analysisResult.summary,
+            keyPoints: analysisResult.key_points,
+          });
+
+          if (analysisResult.decisions.length > 0) {
+            await tx.insert(decisions).values(
+              analysisResult.decisions.map((decision) => ({
+                meetingId: job.meetingId,
+                workspaceId: job.workspaceId,
+                title: decision.title,
+                description: decision.description,
+                sourceExcerpt: decision.source_excerpt,
+                evidenceVerified: decision.evidence_verified,
+              })),
+            );
+          }
+
+          if (analysisResult.action_items.length > 0) {
+            await tx.insert(actionItems).values(
+              analysisResult.action_items.map((item) => ({
+                meetingId: job.meetingId,
+                workspaceId: job.workspaceId,
+                title: item.title,
+                description: item.description,
+                suggestedOwnerText: item.suggested_owner_text,
+                // D14: AI never resolves or assigns users automatically
+                assignedUserId: null,
+                dueDate: normalizeIsoDateOrNull(item.due_date),
+                priority: item.priority,
+                status: 'pending' as const,
+                sourceExcerpt: item.source_excerpt,
+                evidenceVerified: item.evidence_verified,
+                // D14: frozen original AI payload
+                aiOriginal: item,
+              })),
+            );
+          }
+        });
+      }
+
+      // Stage 3: Indexing (Step 5.10, D11 skip-if-done, D12, D16)
+      if (currentStage !== 'indexing') {
+        currentStage = 'indexing';
+        await db
           .update(aiJobs)
-          .set({ status: 'completed', error: null })
+          .set({ stage: 'indexing', error: null })
           .where(eq(aiJobs.id, job.id));
-        await tx
-          .update(meetings)
-          .set({ processingStatus: 'completed' })
-          .where(eq(meetings.id, job.meetingId));
-      });
+      }
+
+      const [existingChunk] = await db
+        .select({ id: meetingChunks.id })
+        .from(meetingChunks)
+        .where(eq(meetingChunks.meetingId, job.meetingId))
+        .limit(1);
+
+      if (!existingChunk) {
+        const embedResult = await this.aiClient.embedTranscript(transcriptContent);
+        if (embedResult.chunks.length === 0) {
+          throw new Error('AI service returned zero indexable chunks');
+        }
+
+        await db.transaction(async (tx) => {
+          await tx.insert(meetingChunks).values(
+            embedResult.chunks.map((chunk) => ({
+              meetingId: job.meetingId,
+              workspaceId: job.workspaceId,
+              chunkIndex: chunk.chunk_index,
+              content: chunk.content,
+              embedding: chunk.embedding,
+            })),
+          );
+
+          await tx
+            .update(aiJobs)
+            .set({ status: 'completed', stage: 'indexing', error: null })
+            .where(eq(aiJobs.id, job.id));
+          await tx
+            .update(meetings)
+            .set({ processingStatus: 'completed' })
+            .where(eq(meetings.id, job.meetingId));
+        });
+      } else {
+        await db.transaction(async (tx) => {
+          await tx
+            .update(aiJobs)
+            .set({ status: 'completed', stage: 'indexing', error: null })
+            .where(eq(aiJobs.id, job.id));
+          await tx
+            .update(meetings)
+            .set({ processingStatus: 'completed' })
+            .where(eq(meetings.id, job.meetingId));
+        });
+      }
     } catch (err: unknown) {
       const errorMessage =
-        err instanceof Error ? err.message : 'Unexpected error during transcript extraction';
+        err instanceof Error
+          ? err.message
+          : `Unexpected error during meeting ${currentStage}`;
 
       try {
         await db.transaction(async (tx) => {
           await tx
             .update(aiJobs)
-            .set({ status: 'failed', stage: 'extracting', error: errorMessage })
+            .set({ status: 'failed', stage: currentStage, error: errorMessage })
             .where(eq(aiJobs.id, job.id));
           await tx
             .update(meetings)
@@ -204,8 +355,8 @@ export class JobWorkerService {
       this.timer = setTimeout(() => {
         this.timer = null;
         this.wakeUp();
-      }, this.pollIntervalMs); // Sleeps for 5,000 ms (5 seconds)
-      this.timer.unref(); // Prevents Node.js from waiting for the timer to complete
+      }, this.pollIntervalMs);
+      this.timer.unref();
     }
   }
 
