@@ -20,7 +20,7 @@ def _make_repair_chain(llm: Any = None):
             model=_MODEL,
             # Bounded single repair attempt only: never retry on malformed output (D34)
             max_retries=0,
-            timeout=60,
+            timeout=120,
         )
     return REPAIR_PROMPT | llm.with_structured_output(RepairResponse)
 
