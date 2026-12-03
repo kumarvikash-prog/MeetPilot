@@ -224,7 +224,7 @@ async def analyze_transcript(
     runner: AnalysisRunner = Depends(get_analysis_runner),
 ):
     """Run the bounded analysis graph on a transcript and return verified output (D15, D34)."""
-    timeout_seconds = float(os.environ.get("AI_ANALYZE_TIMEOUT_SECONDS", "110"))
+    timeout_seconds = float(os.environ.get("AI_ANALYZE_TIMEOUT_SECONDS", "170"))
     started_at = time.monotonic()
 
     def _elapsed_ms() -> int:
@@ -270,7 +270,7 @@ async def embed_meeting_transcript(
     runner: EmbedRunner = Depends(get_embed_runner),
 ):
     """Chunk a transcript and compute 1536-dim document embeddings (D16, D39)."""
-    timeout_seconds = float(os.environ.get("AI_EMBED_TIMEOUT_SECONDS", "110"))
+    timeout_seconds = float(os.environ.get("AI_EMBED_TIMEOUT_SECONDS", "170"))
     started_at = time.monotonic()
 
     def _elapsed_ms() -> int:

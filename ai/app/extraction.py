@@ -41,7 +41,7 @@ def _make_chain(model: str, llm: Any = None):
             model=model,
             # We control retries ourselves (exactly one, on ValidationError only)
             max_retries=0,
-            timeout=60,
+            timeout=120,
         )
     return EXTRACTION_PROMPT | llm.with_structured_output(ExtractionResult)
 
@@ -67,7 +67,7 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
     Never logs transcript content.
     """
     token_llm = (
-        llm if llm is not None else ChatGoogleGenerativeAI(model=_MODEL, max_retries=0, timeout=60)
+        llm if llm is not None else ChatGoogleGenerativeAI(model=_MODEL, max_retries=0, timeout=120)
     )
     token_count = token_llm.get_num_tokens(transcript)
     if token_count > _MAX_TOKENS:
