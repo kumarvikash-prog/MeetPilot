@@ -16,8 +16,6 @@ import {
   AlertCircle,
   RotateCw,
   Calendar,
-  FileText,
-  Sparkles,
 } from 'lucide-react';
 import { meetingsApi } from '../../api/meetings.ts';
 import { ApiClientError } from '../../api/client.ts';
@@ -26,13 +24,23 @@ import { MeetingStatusBadge } from '../../components/meetings/MeetingStatusBadge
 import { PipelineStepper } from '../../components/meetings/PipelineStepper.tsx';
 import { TranscriptViewer } from '../../components/meetings/TranscriptViewer.tsx';
 import {
+  ActionItemsPanel,
+  AnalysisUnavailablePanel,
+  DecisionsPanel,
+  SummaryPanel,
+} from '../../components/meetings/AnalysisPanels.tsx';
+import {
+  getDefaultMeetingTab,
+  type MeetingTabKey,
+} from '../../components/meetings/analysisHelpers.ts';
+import {
   formatLongDate,
   formatShortDate,
   formatRelativeTime,
   getInitials,
 } from '../../utils/date.ts';
 
-type DetailTabKey = 'summary' | 'action_items' | 'decisions' | 'transcript';
+type DetailTabKey = MeetingTabKey;
 
 const TABS: ReadonlyArray<{
   key: DetailTabKey;
@@ -132,8 +140,8 @@ export default function MeetingDetailPage() {
         setMeeting(res.meeting);
         setErrorMessage(null);
 
-        if (!userPickedTabRef.current && !res.meeting.hasAnalysis) {
-          setActiveTab('transcript');
+        if (!userPickedTabRef.current) {
+          setActiveTab(getDefaultMeetingTab(res.meeting.hasAnalysis));
         }
       } catch (err: unknown) {
         if (err instanceof Error && err.name === 'AbortError') return;
@@ -484,7 +492,9 @@ export default function MeetingDetailPage() {
                   <span>{tab.label}</span>
                   {(tab.key === 'action_items' || tab.key === 'decisions') && (
                     <span className="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 tabular-nums">
-                      0
+                      {tab.key === 'action_items'
+                        ? (meeting.actionItems?.length ?? 0)
+                        : (meeting.decisions?.length ?? 0)}
                     </span>
                   )}
                 </button>
@@ -515,31 +525,21 @@ export default function MeetingDetailPage() {
               id={`panel-${activeTab}`}
               aria-labelledby={`tab-${activeTab}`}
               tabIndex={0}
-              className="rounded-xl border border-slate-200 bg-white p-6 sm:p-8 text-center space-y-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
+              className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2"
             >
-              <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-                <Sparkles aria-hidden="true" className="w-5 h-5" />
-              </div>
-              <div className="space-y-1">
-                <h2 className="text-sm font-semibold text-slate-900">
-                  {activeTab === 'summary'
-                    ? 'AI summary not generated yet'
-                    : activeTab === 'action_items'
-                      ? 'Proposed action items not generated yet'
-                      : 'Decisions not extracted yet'}
-                </h2>
-                <p className="text-xs text-slate-500 max-w-md mx-auto">
-                  AI meeting analysis (Summary, Key Points, Decisions, and Action Items) is added in Step 5. Your extracted transcript is available now.
-                </p>
-              </div>
-              <button
-                type="button"
-                onClick={() => selectTab('transcript')}
-                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-medium text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-[background-color,transform] duration-150 ease-[var(--ease-out)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-              >
-                <FileText aria-hidden="true" className="w-3.5 h-3.5 text-slate-500" />
-                <span>View Transcript</span>
-              </button>
+              {!meeting.hasAnalysis || !meeting.analysis ? (
+                <AnalysisUnavailablePanel
+                  status={meeting.status}
+                  stage={meeting.stage}
+                  onViewTranscript={() => selectTab('transcript')}
+                />
+              ) : activeTab === 'summary' ? (
+                <SummaryPanel analysis={meeting.analysis} />
+              ) : activeTab === 'decisions' ? (
+                <DecisionsPanel decisions={meeting.decisions ?? []} />
+              ) : (
+                <ActionItemsPanel actionItems={meeting.actionItems ?? []} />
+              )}
             </div>
           )}
         </div>

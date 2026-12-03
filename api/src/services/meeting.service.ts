@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
-import { and, desc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, sql } from 'drizzle-orm';
 import {
   db,
   meetings,
   aiJobs,
   meetingTranscripts,
   meetingAnalyses,
+  decisions,
+  actionItems,
   users,
 } from '../db/index.js';
 import { storageService, type StorageService } from './storage.service.js';
@@ -16,6 +18,41 @@ import {
   type ListMeetingsQuery,
 } from '../validators/meeting.validator.js';
 import { AppError, NotFoundError } from '../utils/errors.js';
+
+export interface MeetingKeyPoint {
+  text: string;
+}
+
+export interface MeetingAnalysisDetail {
+  id: string;
+  summary: string;
+  keyPoints: MeetingKeyPoint[];
+  createdAt: Date;
+}
+
+export interface MeetingDecisionDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  sourceExcerpt: string;
+  evidenceVerified: boolean;
+  createdAt: Date;
+}
+
+export interface MeetingActionItemDetail {
+  id: string;
+  title: string;
+  description: string | null;
+  suggestedOwnerText: string | null;
+  assignedUserId: string | null;
+  dueDate: string | null;
+  priority: 'low' | 'medium' | 'high';
+  status: 'pending' | 'approved' | 'rejected';
+  sourceExcerpt: string;
+  evidenceVerified: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}
 
 export interface MeetingDetail {
   id: string;
@@ -35,6 +72,9 @@ export interface MeetingDetail {
     displayName: string;
     email: string;
   };
+  analysis?: MeetingAnalysisDetail | null;
+  decisions?: MeetingDecisionDetail[];
+  actionItems?: MeetingActionItemDetail[];
 }
 
 function formatMeetingDetail(
@@ -272,7 +312,7 @@ export class MeetingService {
       throw new NotFoundError('Meeting not found');
     }
 
-    const [[latestJob], [analysisRow]] = await Promise.all([
+    const [[latestJob], [analysisRow], decisionRows, actionItemRows] = await Promise.all([
       db
         .select({ stage: aiJobs.stage, error: aiJobs.error })
         .from(aiJobs)
@@ -280,7 +320,12 @@ export class MeetingService {
         .orderBy(desc(aiJobs.createdAt))
         .limit(1),
       db
-        .select({ id: meetingAnalyses.id })
+        .select({
+          id: meetingAnalyses.id,
+          summary: meetingAnalyses.summary,
+          keyPoints: meetingAnalyses.keyPoints,
+          createdAt: meetingAnalyses.createdAt,
+        })
         .from(meetingAnalyses)
         .where(
           and(
@@ -289,9 +334,67 @@ export class MeetingService {
           ),
         )
         .limit(1),
+      db
+        .select({
+          id: decisions.id,
+          title: decisions.title,
+          description: decisions.description,
+          sourceExcerpt: decisions.sourceExcerpt,
+          evidenceVerified: decisions.evidenceVerified,
+          createdAt: decisions.createdAt,
+        })
+        .from(decisions)
+        .where(
+          and(eq(decisions.meetingId, meetingId), eq(decisions.workspaceId, workspaceId)),
+        )
+        .orderBy(asc(decisions.createdAt)),
+      db
+        .select({
+          id: actionItems.id,
+          title: actionItems.title,
+          description: actionItems.description,
+          suggestedOwnerText: actionItems.suggestedOwnerText,
+          assignedUserId: actionItems.assignedUserId,
+          dueDate: actionItems.dueDate,
+          priority: actionItems.priority,
+          status: actionItems.status,
+          sourceExcerpt: actionItems.sourceExcerpt,
+          evidenceVerified: actionItems.evidenceVerified,
+          createdAt: actionItems.createdAt,
+          updatedAt: actionItems.updatedAt,
+        })
+        .from(actionItems)
+        .where(
+          and(eq(actionItems.meetingId, meetingId), eq(actionItems.workspaceId, workspaceId)),
+        )
+        .orderBy(asc(actionItems.createdAt)),
     ]);
 
-    return formatMeetingDetail(row.meeting, row.uploader, latestJob, Boolean(analysisRow));
+    const normalizedKeyPoints: MeetingKeyPoint[] = Array.isArray(analysisRow?.keyPoints)
+      ? analysisRow.keyPoints
+          .map((kp) =>
+            typeof kp === 'object' && kp !== null && 'text' in kp && typeof kp.text === 'string'
+              ? { text: kp.text }
+              : typeof kp === 'string'
+                ? { text: kp }
+                : null,
+          )
+          .filter((kp): kp is MeetingKeyPoint => kp !== null)
+      : [];
+
+    return {
+      ...formatMeetingDetail(row.meeting, row.uploader, latestJob, Boolean(analysisRow)),
+      analysis: analysisRow
+        ? {
+            id: analysisRow.id,
+            summary: analysisRow.summary,
+            keyPoints: normalizedKeyPoints,
+            createdAt: analysisRow.createdAt,
+          }
+        : null,
+      decisions: decisionRows,
+      actionItems: actionItemRows,
+    };
   }
 
   async renameMeeting(
