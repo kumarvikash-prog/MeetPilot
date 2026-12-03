@@ -27,6 +27,20 @@ export const analyzeResponseSchema = z.object({
 
 export type AnalyzeResponse = z.infer<typeof analyzeResponseSchema>;
 
+export const embedResponseSchema = z.object({
+  chunks: z.array(
+    z.object({
+      chunk_index: z.number().int().nonnegative(),
+      content: z.string().min(1),
+      embedding: z.array(z.number().finite()).length(1536),
+    }),
+  ),
+  model: z.string().min(1),
+  dimensions: z.literal(1536),
+});
+
+export type EmbedResponse = z.infer<typeof embedResponseSchema>;
+
 export interface AiClientOptions {
   serviceUrl?: string;
   keyOverride?: string;
@@ -34,11 +48,13 @@ export interface AiClientOptions {
 }
 
 export class AiClientService {
-  /**
-   * Call FastAPI POST /analyze using X-AI-Key and AI_REQUEST_TIMEOUT_MS (D24, Appendix A).
-   * Never logs transcript text or AI_SERVICE_KEY.
-   */
-  async analyzeTranscript(transcript: string, options?: AiClientOptions): Promise<AnalyzeResponse> {
+  private async postJson<T>(
+    path: string,
+    body: unknown,
+    schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+    malformedMessage: string,
+    options?: AiClientOptions,
+  ): Promise<T> {
     const serviceUrl = (options?.serviceUrl ?? config.AI_SERVICE_URL).replace(/\/$/, '');
     const apiKey = options?.keyOverride ?? config.AI_SERVICE_KEY;
     const timeoutMs = options?.timeoutMs ?? config.AI_REQUEST_TIMEOUT_MS;
@@ -51,13 +67,13 @@ export class AiClientService {
     const timeout = setTimeout(() => controller.abort(), timeoutMs);
 
     try {
-      const response = await fetch(`${serviceUrl}/analyze`, {
+      const response = await fetch(`${serviceUrl}${path}`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-AI-Key': apiKey,
         },
-        body: JSON.stringify({ transcript }),
+        body: JSON.stringify(body),
         signal: controller.signal,
       });
 
@@ -72,24 +88,56 @@ export class AiClientService {
         if (code && message) {
           throw new Error(`AI service error (${code}): ${message}`);
         }
-        throw new Error(message ? `AI service returned HTTP ${response.status}: ${message}` : `AI service returned HTTP ${response.status}`);
+        throw new Error(
+          message
+            ? `AI service returned HTTP ${response.status}: ${message}`
+            : `AI service returned HTTP ${response.status}`,
+        );
       }
 
       const raw = await response.json();
-      const parsed = analyzeResponseSchema.safeParse(raw);
+      const parsed = schema.safeParse(raw);
       if (!parsed.success) {
-        throw new Error('AI service returned malformed analysis response');
+        throw new Error(malformedMessage);
       }
 
       return parsed.data;
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') {
-        throw new Error(`AI service /analyze timed out after ${timeoutMs}ms`);
+        throw new Error(`AI service ${path} timed out after ${timeoutMs}ms`);
       }
       throw err;
     } finally {
       clearTimeout(timeout);
     }
+  }
+
+  /**
+   * Call FastAPI POST /analyze using X-AI-Key and AI_REQUEST_TIMEOUT_MS (D24, Appendix A).
+   * Never logs transcript text or AI_SERVICE_KEY.
+   */
+  async analyzeTranscript(transcript: string, options?: AiClientOptions): Promise<AnalyzeResponse> {
+    return this.postJson(
+      '/analyze',
+      { transcript },
+      analyzeResponseSchema,
+      'AI service returned malformed analysis response',
+      options,
+    );
+  }
+
+  /**
+   * Call FastAPI POST /embed to chunk and compute 1536-dim vectors (D16, D24).
+   * Never logs transcript text or AI_SERVICE_KEY.
+   */
+  async embedTranscript(transcript: string, options?: AiClientOptions): Promise<EmbedResponse> {
+    return this.postJson(
+      '/embed',
+      { transcript },
+      embedResponseSchema,
+      'AI service returned malformed embedding response',
+      options,
+    );
   }
 }
 

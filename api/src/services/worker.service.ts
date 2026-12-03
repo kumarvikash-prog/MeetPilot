@@ -7,6 +7,7 @@ import {
   meetingAnalyses,
   decisions,
   actionItems,
+  meetingChunks,
 } from '../db/index.js';
 import { storageService, type StorageService } from './storage.service.js';
 import { aiClientService, type AiClientService } from './ai-client.service.js';
@@ -94,7 +95,7 @@ export class JobWorkerService {
       return false;
     }
 
-    let currentStage: 'extracting' | 'analyzing' = 'extracting';
+    let currentStage: 'extracting' | 'analyzing' | 'indexing' = 'extracting';
 
     try {
       await db.transaction(async (tx) => {
@@ -108,7 +109,7 @@ export class JobWorkerService {
           .where(eq(meetings.id, job.meetingId));
       });
 
-      // D11: Skip extraction if transcript row already exists
+      // Stage 1: Extracting (D11 skip-if-done)
       const [existingTranscript] = await db
         .select({ id: meetingTranscripts.id, content: meetingTranscripts.content })
         .from(meetingTranscripts)
@@ -132,7 +133,11 @@ export class JobWorkerService {
         transcriptContent = normalizedContent;
       }
 
-      // Stage 2: Analyzing (Step 5.9, D11, D12, D14)
+      if (!transcriptContent) {
+        throw new Error('Missing transcript content');
+      }
+
+      // Stage 2: Analyzing (Step 5.9, D11 skip-if-done, D14)
       currentStage = 'analyzing';
       await db
         .update(aiJobs)
@@ -146,10 +151,6 @@ export class JobWorkerService {
         .limit(1);
 
       if (!existingAnalysis) {
-        if (!transcriptContent) {
-          throw new Error('Missing transcript content for analysis');
-        }
-
         const analysisResult = await this.aiClient.analyzeTranscript(transcriptContent);
 
         await db.transaction(async (tx) => {
@@ -193,18 +194,59 @@ export class JobWorkerService {
               })),
             );
           }
+        });
+      }
 
-          // D12: Stay 'processing' at stage 'indexing' until Step 5.10 indexes chunks
+      // Stage 3: Indexing (Step 5.10, D11 skip-if-done, D12, D16)
+      currentStage = 'indexing';
+      await db
+        .update(aiJobs)
+        .set({ stage: 'indexing', error: null })
+        .where(eq(aiJobs.id, job.id));
+
+      const [existingChunk] = await db
+        .select({ id: meetingChunks.id })
+        .from(meetingChunks)
+        .where(eq(meetingChunks.meetingId, job.meetingId))
+        .limit(1);
+
+      if (!existingChunk) {
+        const embedResult = await this.aiClient.embedTranscript(transcriptContent);
+        if (embedResult.chunks.length === 0) {
+          throw new Error('AI service returned zero indexable chunks');
+        }
+
+        await db.transaction(async (tx) => {
+          await tx.insert(meetingChunks).values(
+            embedResult.chunks.map((chunk) => ({
+              meetingId: job.meetingId,
+              workspaceId: job.workspaceId,
+              chunkIndex: chunk.chunk_index,
+              content: chunk.content,
+              embedding: chunk.embedding,
+            })),
+          );
+
           await tx
             .update(aiJobs)
-            .set({ status: 'processing', stage: 'indexing', error: null })
+            .set({ status: 'completed', stage: 'indexing', error: null })
             .where(eq(aiJobs.id, job.id));
+          await tx
+            .update(meetings)
+            .set({ processingStatus: 'completed' })
+            .where(eq(meetings.id, job.meetingId));
         });
       } else {
-        await db
-          .update(aiJobs)
-          .set({ status: 'processing', stage: 'indexing', error: null })
-          .where(eq(aiJobs.id, job.id));
+        await db.transaction(async (tx) => {
+          await tx
+            .update(aiJobs)
+            .set({ status: 'completed', stage: 'indexing', error: null })
+            .where(eq(aiJobs.id, job.id));
+          await tx
+            .update(meetings)
+            .set({ processingStatus: 'completed' })
+            .where(eq(meetings.id, job.meetingId));
+        });
       }
     } catch (err: unknown) {
       const errorMessage =

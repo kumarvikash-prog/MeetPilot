@@ -66,7 +66,7 @@ class RepairResponse(BaseModel):
     repairs: list[RepairPatch]
 
 
-class AnalyzeRequest(BaseModel):
+class _TranscriptRequest(BaseModel):
     transcript: str = Field(min_length=1)
 
     @field_validator("transcript")
@@ -75,6 +75,26 @@ class AnalyzeRequest(BaseModel):
         if not value.strip():
             raise ValueError("Transcript must not be empty or whitespace-only.")
         return value
+
+
+class AnalyzeRequest(_TranscriptRequest):
+    pass
+
+
+class EmbedRequest(_TranscriptRequest):
+    pass
+
+
+class EmbeddedChunk(BaseModel):
+    chunk_index: int = Field(ge=0)
+    content: str = Field(min_length=1)
+    embedding: list[float]
+
+
+class EmbedResponse(BaseModel):
+    chunks: list[EmbeddedChunk]
+    model: str
+    dimensions: int = Field(gt=0)
 
 
 class ErrorDetail(BaseModel):

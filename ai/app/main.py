@@ -14,6 +14,7 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
+from app.embeddings import EmbeddingError, embed_transcript
 from app.extraction import (
     ExtractionError,
     ExtractionSchemaError,
@@ -21,7 +22,14 @@ from app.extraction import (
     TranscriptTooLongError,
 )
 from app.graph import run_analysis_graph
-from app.schemas import AnalyzeRequest, ErrorDetail, ErrorResponse, VerifiedExtractionResult
+from app.schemas import (
+    AnalyzeRequest,
+    EmbedRequest,
+    EmbedResponse,
+    ErrorDetail,
+    ErrorResponse,
+    VerifiedExtractionResult,
+)
 
 logger = logging.getLogger("meetpilot.ai")
 
@@ -30,6 +38,7 @@ _RATE_WINDOW_SECONDS = 60.0
 _rate_limit_timestamps: deque[float] = deque()
 
 AnalysisRunner = Callable[[str], VerifiedExtractionResult]
+EmbedRunner = Callable[[str], EmbedResponse]
 
 
 class _RateLimitExceededError(Exception):
@@ -78,6 +87,10 @@ def check_ai_rate_limit() -> None:
 
 def get_analysis_runner() -> AnalysisRunner:
     return run_analysis_graph
+
+
+def get_embed_runner() -> EmbedRunner:
+    return embed_transcript
 
 
 app = FastAPI(
@@ -242,6 +255,46 @@ async def analyze_transcript(
         "analyze completed decisions=%d action_items=%d duration_ms=%d",
         len(result.decisions),
         len(result.action_items),
+        _elapsed_ms(),
+    )
+    return result
+
+
+@app.post(
+    "/embed",
+    response_model=EmbedResponse,
+    dependencies=[Depends(check_ai_rate_limit)],
+)
+async def embed_meeting_transcript(
+    payload: EmbedRequest,
+    runner: EmbedRunner = Depends(get_embed_runner),
+):
+    """Chunk a transcript and compute 1536-dim document embeddings (D16, D39)."""
+    timeout_seconds = float(os.environ.get("AI_EMBED_TIMEOUT_SECONDS", "110"))
+    started_at = time.monotonic()
+
+    def _elapsed_ms() -> int:
+        return int((time.monotonic() - started_at) * 1000)
+
+    try:
+        result = await asyncio.wait_for(
+            anyio.to_thread.run_sync(runner, payload.transcript),
+            timeout=timeout_seconds,
+        )
+    except EmbeddingError as exc:
+        logger.warning("embed failed code=EMBEDDING_FAILED duration_ms=%d", _elapsed_ms())
+        return _error_response(502, "EMBEDDING_FAILED", str(exc))
+    except TimeoutError:
+        logger.warning("embed failed code=AI_TIMEOUT duration_ms=%d", _elapsed_ms())
+        return _error_response(504, "AI_TIMEOUT", "Embedding timed out. Try again later.")
+    except Exception:
+        logger.error("embed failed code=INTERNAL_ERROR duration_ms=%d", _elapsed_ms())
+        return _error_response(500, "INTERNAL_ERROR", "Embedding failed due to an internal error.")
+
+    logger.info(
+        "embed completed chunks=%d dimensions=%d duration_ms=%d",
+        len(result.chunks),
+        result.dimensions,
         _elapsed_ms(),
     )
     return result
