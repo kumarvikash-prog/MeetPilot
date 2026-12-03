@@ -30,6 +30,7 @@ const schema = z.object({
   // Required in Phase 7 integration check; optional until then
   AI_SERVICE_URL: z.string().url().default('http://localhost:8000'),
   AI_SERVICE_KEY: z.string().optional(),
+  AI_REQUEST_TIMEOUT_MS: z.coerce.number().int().positive().default(120_000),
 
   // Required in Step 4 (R2 uploads); optional until then
   R2_ACCOUNT_ID: z.string().optional(),
