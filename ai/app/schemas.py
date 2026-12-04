@@ -97,6 +97,64 @@ class EmbedResponse(BaseModel):
     dimensions: int = Field(gt=0)
 
 
+class _QuestionRequest(BaseModel):
+    question: str = Field(min_length=1)
+
+    @field_validator("question")
+    @classmethod
+    def _question_valid(cls, value: str) -> str:
+        cleaned = value.strip()
+        if not cleaned:
+            raise ValueError("Question must not be empty or whitespace-only.")
+        if len(cleaned) > 500:
+            raise ValueError("Question must be 500 characters or fewer.")
+        return cleaned
+
+
+class EmbedQueryRequest(_QuestionRequest):
+    pass
+
+
+class EmbedQueryResponse(BaseModel):
+    embedding: list[float]
+    model: str
+    dimensions: int = Field(gt=0)
+
+
+class AnswerSource(BaseModel):
+    source_id: str = Field(min_length=1)
+    meeting_title: str = Field(min_length=1)
+    meeting_date: str | None = None
+    content: str = Field(min_length=1)
+
+    @field_validator("source_id", "meeting_title", "content")
+    @classmethod
+    def _field_not_blank(cls, value: str) -> str:
+        if not value.strip():
+            raise ValueError("Field must not be empty or whitespace-only.")
+        return value
+
+
+class AnswerRequest(_QuestionRequest):
+    sources: list[AnswerSource] = Field(min_length=1)
+
+    @field_validator("sources")
+    @classmethod
+    def _unique_source_ids(cls, sources: list[AnswerSource]) -> list[AnswerSource]:
+        seen: set[str] = set()
+        for source in sources:
+            if source.source_id in seen:
+                raise ValueError("Duplicate source_id values are not allowed.")
+            seen.add(source.source_id)
+        return sources
+
+
+class AnswerResponse(BaseModel):
+    answerable: bool
+    answer: str
+    citations: list[str] = Field(default_factory=list)
+
+
 class ErrorDetail(BaseModel):
     code: str
     message: str
