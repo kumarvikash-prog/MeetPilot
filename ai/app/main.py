@@ -189,6 +189,10 @@ class AIKeyMiddleware(BaseHTTPMiddleware):
 app.add_middleware(MaxBodySizeMiddleware)
 app.add_middleware(AIKeyMiddleware)
 
+from app.diagnostics import router as diagnostics_router  # noqa: E402
+
+app.include_router(diagnostics_router)
+
 
 @app.exception_handler(_RateLimitExceededError)
 async def _rate_limit_handler(_request: Request, _exc: _RateLimitExceededError):
