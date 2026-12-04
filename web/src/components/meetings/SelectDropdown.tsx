@@ -25,6 +25,7 @@ interface SelectDropdownProps<T extends string> {
   disabled?: boolean;
   placeholder?: string;
   align?: 'left' | 'right';
+  describedById?: string;
 }
 
 export function SelectDropdown<T extends string>({
@@ -36,6 +37,7 @@ export function SelectDropdown<T extends string>({
   disabled = false,
   placeholder = 'Select an option',
   align = 'left',
+  describedById,
 }: SelectDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
@@ -151,6 +153,7 @@ export function SelectDropdown<T extends string>({
         aria-expanded={isOpen}
         aria-controls={isOpen ? listboxId : undefined}
         aria-labelledby={`${labelId} ${id}`}
+        aria-describedby={describedById}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
         className="mp-btn-press flex w-full min-h-[44px] sm:min-h-[38px] items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-left text-base sm:text-sm text-slate-900 hover:border-slate-400 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20"

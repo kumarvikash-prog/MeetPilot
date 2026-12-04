@@ -3,6 +3,7 @@ import type {
   MeetingActionItem,
   ProcessingStatus,
 } from '../../types/meeting.ts';
+import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 
 export type MeetingTabKey = 'summary' | 'action_items' | 'decisions' | 'transcript';
 
@@ -187,5 +188,57 @@ export function getActionItemSummaryCounts(items: ReadonlyArray<MeetingActionIte
     approved,
     rejected,
     converted,
+  };
+}
+
+export interface ActionItemAssigneeCapabilities {
+  canAssignAnyMember: boolean;
+  canConvert: boolean;
+  isBlockedForMember: boolean;
+  convertBlockedMessage: string | null;
+  unassignedConvertHint: string;
+  editAssigneeHint: string;
+}
+
+export function getEditableAssigneeMembers(
+  teamMembers: ReadonlyArray<TeamMember>,
+  currentRole?: TeamRole | null,
+  currentUserId?: string,
+): TeamMember[] {
+  if (currentRole === 'owner') {
+    return [...teamMembers];
+  }
+  if (!currentUserId) {
+    return [];
+  }
+  return teamMembers.filter((m) => m.id === currentUserId);
+}
+
+export function getActionItemAssigneeCapabilities(params: {
+  currentRole?: TeamRole | null;
+  currentUserId?: string;
+  assignedUserId: string | null;
+  assignedDisplayName?: string | null;
+}): ActionItemAssigneeCapabilities {
+  const isOwner = params.currentRole === 'owner';
+  const isAssignedToOther =
+    Boolean(params.assignedUserId) && params.assignedUserId !== params.currentUserId;
+  const isBlockedForMember = !isOwner && isAssignedToOther;
+
+  const ownerName = params.assignedDisplayName?.trim() || 'another teammate';
+
+  return {
+    canAssignAnyMember: isOwner,
+    canConvert: !isBlockedForMember,
+    isBlockedForMember,
+    convertBlockedMessage: isBlockedForMember
+      ? `Assigned to ${ownerName} — only ${ownerName} or a team owner can convert this item to a task.`
+      : null,
+    unassignedConvertHint: isOwner
+      ? 'Unassigned — choose any team member when converting.'
+      : 'Unassigned — converting assigns the new task to you.',
+    editAssigneeHint: isOwner
+      ? 'Owners can assign any team member or leave unassigned.'
+      : 'Members can only assign themselves or leave unassigned.',
   };
 }

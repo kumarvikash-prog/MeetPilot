@@ -9,6 +9,7 @@ import {
   Clock,
   Info,
   Loader2,
+  Lock,
   Pencil,
   RotateCcw,
   User,
@@ -25,7 +26,9 @@ import { SelectDropdown, type SelectDropdownOption } from './SelectDropdown.tsx'
 import {
   formatActionDueDateOrUnknown,
   formatTranscriptOwnerNotice,
+  getActionItemAssigneeCapabilities,
   getActionItemChipInfo,
+  getEditableAssigneeMembers,
 } from './analysisHelpers.ts';
 import { EvidenceBadge, TranscriptQuoteBlock } from './AnalysisPanels.tsx';
 
@@ -143,6 +146,7 @@ export function ActionItemReviewCard({
   const priorityLabelId = useId();
   const assigneeId = useId();
   const assigneeLabelId = useId();
+  const assigneeHintId = useId();
   const convertAssigneeId = useId();
   const convertAssigneeLabelId = useId();
 
@@ -171,7 +175,6 @@ export function ActionItemReviewCard({
 
   const isConverted = Boolean(item.convertedTaskId);
   const isBusy = pendingAction !== null;
-  const isOwner = currentRole === 'owner';
 
   const dueDateDisplay = formatActionDueDateOrUnknown(item.dueDate);
   const transcriptOwnerNotice = formatTranscriptOwnerNotice(item.suggestedOwnerText);
@@ -179,9 +182,19 @@ export function ActionItemReviewCard({
     ? teamMembers.find((m) => m.id === item.assignedUserId)
     : undefined;
 
-  const editableAssignees = isOwner
-    ? teamMembers
-    : teamMembers.filter((m) => m.id === currentUserId);
+  const capabilities = getActionItemAssigneeCapabilities({
+    currentRole,
+    currentUserId,
+    assignedUserId: item.assignedUserId,
+    assignedDisplayName: assignedMember?.displayName,
+  });
+  const isOwner = capabilities.canAssignAnyMember;
+
+  const editableAssignees = getEditableAssigneeMembers(
+    teamMembers,
+    currentRole,
+    currentUserId,
+  );
 
   const editAssigneeOptions: SelectDropdownOption<string>[] = [
     {
@@ -196,11 +209,12 @@ export function ActionItemReviewCard({
         </span>
       ),
     },
-    ...(!isOwner && item.assignedUserId && item.assignedUserId !== currentUserId
+    ...(capabilities.isBlockedForMember && item.assignedUserId
       ? [
           {
             value: item.assignedUserId,
             label: assignedMember?.displayName || 'Assigned to teammate',
+            description: 'Teammate (locked for members)',
             disabled: true,
             leading: (
               <MemberAvatarMini
@@ -215,6 +229,7 @@ export function ActionItemReviewCard({
     ...editableAssignees.map((member) => ({
       value: member.id,
       label: `${member.displayName}${member.id === currentUserId ? ' (You)' : ''}`,
+      description: isOwner ? (member.role === 'owner' ? 'Owner' : 'Member') : undefined,
       leading: (
         <MemberAvatarMini
           userId={member.id}
@@ -228,6 +243,7 @@ export function ActionItemReviewCard({
   const convertAssigneeOptions: SelectDropdownOption<string>[] = teamMembers.map((member) => ({
     value: member.id,
     label: `${member.displayName}${member.id === currentUserId ? ' (You)' : ''}`,
+    description: member.role === 'owner' ? 'Owner' : 'Member',
     leading: (
       <MemberAvatarMini
         userId={member.id}
@@ -333,6 +349,11 @@ export function ActionItemReviewCard({
 
   const handleConvert = async (explicitAssigneeId?: string) => {
     if (isConverted || isBusy) return;
+
+    if (capabilities.isBlockedForMember) {
+      setActionError(capabilities.convertBlockedMessage);
+      return;
+    }
 
     if (isOwner && !item.assignedUserId && !explicitAssigneeId) {
       setConvertAssigneeUserId(teamMembers[0]?.id ?? '');
@@ -513,12 +534,16 @@ export function ActionItemReviewCard({
                 <SelectDropdown
                   id={assigneeId}
                   labelId={assigneeLabelId}
+                  describedById={assigneeHintId}
                   value={draftAssigneeId}
                   options={editAssigneeOptions}
                   onChange={setDraftAssigneeId}
                   disabled={isBusy}
                   align="right"
                 />
+                <p id={assigneeHintId} className="mt-1 text-[11px] leading-snug text-slate-500">
+                  {capabilities.editAssigneeHint}
+                </p>
               </div>
             </div>
           </div>
@@ -665,6 +690,23 @@ export function ActionItemReviewCard({
         </div>
       )}
 
+      {/* Role-aware Conversion Guidance (Step 6.4) */}
+      {!isConverted && item.status === 'approved' && !isPickingConvertAssignee && (
+        capabilities.isBlockedForMember && capabilities.convertBlockedMessage ? (
+          actionError !== capabilities.convertBlockedMessage && (
+            <p className="flex items-start gap-1.5 text-xs text-slate-600">
+              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+              <span>{capabilities.convertBlockedMessage}</span>
+            </p>
+          )
+        ) : !item.assignedUserId ? (
+          <p className="flex items-center gap-1.5 text-xs text-slate-600">
+            <Info className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+            <span>{capabilities.unassignedConvertHint}</span>
+          </p>
+        ) : null
+      )}
+
       {/* Action Footer */}
       <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
         {isConverted && item.convertedTaskId ? (
@@ -720,10 +762,17 @@ export function ActionItemReviewCard({
                   type="button"
                   onClick={() => void handleConvert()}
                   disabled={isBusy}
-                  className="mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
+                  aria-disabled={capabilities.isBlockedForMember}
+                  className={`mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+                    capabilities.isBlockedForMember
+                      ? 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-500 focus-visible:ring-slate-400'
+                      : 'bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 focus-visible:ring-indigo-500'
+                  }`}
                 >
                   {pendingAction === 'convert' ? (
                     <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                  ) : capabilities.isBlockedForMember ? (
+                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
                   ) : (
                     <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                   )}
