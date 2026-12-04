@@ -77,6 +77,12 @@ export class NotFoundError extends AppError {
   }
 }
 
+export class ConflictError extends AppError {
+  constructor(code = 'CONFLICT', message = 'Conflict') {
+    super(409, code, message);
+  }
+}
+
 export interface ErrorResponse {
   error: {
     code: string;

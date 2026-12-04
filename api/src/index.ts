@@ -12,6 +12,7 @@ import { teamRouter } from './routes/team.routes.js';
 import { invitationRouter } from './routes/invitation.routes.js';
 import { taskRouter } from './routes/task.routes.js';
 import { meetingRouter } from './routes/meeting.routes.js';
+import { actionItemRouter } from './routes/action-item.routes.js';
 import { overviewRouter } from './routes/overview.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
 import { jobWorker } from './services/worker.service.js';
@@ -89,6 +90,9 @@ app.use('/api/v1/tasks', taskRouter);
 
 // Meeting routes (Step 4, Order 3)
 app.use('/api/v1/meetings', meetingRouter);
+
+// Action item review routes (Step 6.1)
+app.use('/api/v1/action-items', actionItemRouter);
 
 // Overview routes
 app.use('/api/v1/overview', overviewRouter);

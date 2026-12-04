@@ -50,7 +50,60 @@ export interface TaskWithUsers {
 const assigneeUser = aliasedTable(users, 'assignee_user');
 const creatorUser = aliasedTable(users, 'creator_user');
 
+export type TaskDbExecutor =
+  | typeof db
+  | Parameters<Parameters<typeof db.transaction>[0]>[0];
+
 export class TaskService {
+  static async getTaskWithUsersById(
+    executor: TaskDbExecutor,
+    workspaceId: string,
+    taskId: string,
+  ): Promise<TaskWithUsers> {
+    const [row] = await executor
+      .select({
+        task: tasks,
+        assignee: {
+          id: assigneeUser.id,
+          displayName: assigneeUser.displayName,
+          email: assigneeUser.email,
+        },
+        creator: {
+          id: creatorUser.id,
+          displayName: creatorUser.displayName,
+          email: creatorUser.email,
+        },
+      })
+      .from(tasks)
+      .leftJoin(assigneeUser, eq(tasks.assigneeUserId, assigneeUser.id))
+      .leftJoin(creatorUser, eq(tasks.creatorUserId, creatorUser.id))
+      .where(and(eq(tasks.id, taskId), eq(tasks.workspaceId, workspaceId)))
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundError('Task not found');
+    }
+
+    return {
+      ...row.task,
+      dueDate: row.task.dueDate ?? null,
+      assignee: row.assignee?.id
+        ? {
+            id: row.assignee.id,
+            displayName: row.assignee.displayName,
+            email: row.assignee.email,
+          }
+        : undefined,
+      creator: row.creator?.id
+        ? {
+            id: row.creator.id,
+            displayName: row.creator.displayName,
+            email: row.creator.email,
+          }
+        : undefined,
+    };
+  }
+
   /**
    * Create a manual task.
    * Creator is tracked separately from assignee; assignee is required.
@@ -149,49 +202,7 @@ export class TaskService {
     taskId: string,
   ): Promise<TaskWithUsers> {
     assertPermission(actorRole, 'tasks:view');
-
-    const [row] = await db
-      .select({
-        task: tasks,
-        assignee: {
-          id: assigneeUser.id,
-          displayName: assigneeUser.displayName,
-          email: assigneeUser.email,
-        },
-        creator: {
-          id: creatorUser.id,
-          displayName: creatorUser.displayName,
-          email: creatorUser.email,
-        },
-      })
-      .from(tasks)
-      .leftJoin(assigneeUser, eq(tasks.assigneeUserId, assigneeUser.id))
-      .leftJoin(creatorUser, eq(tasks.creatorUserId, creatorUser.id))
-      .where(and(eq(tasks.id, taskId), eq(tasks.workspaceId, workspaceId)))
-      .limit(1);
-
-    if (!row) {
-      throw new NotFoundError('Task not found');
-    }
-
-    return {
-      ...row.task,
-      dueDate: row.task.dueDate ?? null,
-      assignee: row.assignee?.id
-        ? {
-            id: row.assignee.id,
-            displayName: row.assignee.displayName,
-            email: row.assignee.email,
-          }
-        : undefined,
-      creator: row.creator?.id
-        ? {
-            id: row.creator.id,
-            displayName: row.creator.displayName,
-            email: row.creator.email,
-          }
-        : undefined,
-    };
+    return TaskService.getTaskWithUsersById(db, workspaceId, taskId);
   }
 
   /**

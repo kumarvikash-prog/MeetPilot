@@ -16,6 +16,11 @@ export type MeetingAction =
   | 'meetings:rename'
   | 'meetings:retry';
 
+export type ActionItemAction =
+  | 'action_items:review'
+  | 'action_items:assign'
+  | 'action_items:convert';
+
 export type WorkspaceAction =
   | 'workspace:view'
   | 'workspace:rename'
@@ -28,7 +33,8 @@ export type WorkspaceAction =
   | 'invitations:list'
   | 'invitations:revoke'
   | TaskAction
-  | MeetingAction;
+  | MeetingAction
+  | ActionItemAction;
 
 export type TeamAction = WorkspaceAction;
 
@@ -106,6 +112,18 @@ const permissionsMap: Record<WorkspaceAction, Record<WorkspaceRole, boolean>> = 
     member: true,
   },
   'meetings:retry': {
+    owner: true,
+    member: true,
+  },
+  'action_items:review': {
+    owner: true,
+    member: true,
+  },
+  'action_items:assign': {
+    owner: true,
+    member: true,
+  },
+  'action_items:convert': {
     owner: true,
     member: true,
   },
@@ -288,5 +306,70 @@ export function assertTaskPermission(
       }
       assertCanDeleteTask(actor, context.task);
       break;
+  }
+}
+
+// ---------------------------------------------------------------------------
+// Step 6.1: Action Item Review Rules (§5.1)
+// ---------------------------------------------------------------------------
+
+// Owners can set any member or null; Members can only set themselves or null
+export function canSetActionItemAssignee(
+  actor: { role: TeamRole; userId: string },
+  targetAssigneeUserId: string | null,
+): boolean {
+  if (targetAssigneeUserId === null) {
+    return true;
+  }
+  if (actor.role === 'owner') {
+    return true;
+  }
+  return targetAssigneeUserId === actor.userId;
+}
+
+export function assertCanSetActionItemAssignee(
+  actor: { role: TeamRole; userId: string },
+  targetAssigneeUserId: string | null,
+): void {
+  if (!canSetActionItemAssignee(actor, targetAssigneeUserId)) {
+    throw new ForbiddenError('Members can only assign action items to themselves');
+  }
+}
+
+// Conversion: Owner converts any approved item; Member only if unassigned or assigned to self (§5.1)
+export function canConvertActionItem(
+  actor: { role: TeamRole; userId: string },
+  item: { assignedUserId: string | null },
+  requestedAssigneeUserId?: string,
+): boolean {
+  if (actor.role === 'owner') {
+    return true;
+  }
+  if (item.assignedUserId !== null && item.assignedUserId !== actor.userId) {
+    return false;
+  }
+  if (requestedAssigneeUserId !== undefined && requestedAssigneeUserId !== actor.userId) {
+    return false;
+  }
+  return true;
+}
+
+export function assertCanConvertActionItem(
+  actor: { role: TeamRole; userId: string },
+  item: { assignedUserId: string | null },
+  requestedAssigneeUserId?: string,
+): void {
+  if (actor.role === 'owner') {
+    return;
+  }
+  if (item.assignedUserId !== null && item.assignedUserId !== actor.userId) {
+    throw new ForbiddenError(
+      'Members can only convert action items assigned to themselves or unassigned',
+    );
+  }
+  if (requestedAssigneeUserId !== undefined && requestedAssigneeUserId !== actor.userId) {
+    throw new ForbiddenError(
+      'Members can only convert action items into tasks for themselves',
+    );
   }
 }
