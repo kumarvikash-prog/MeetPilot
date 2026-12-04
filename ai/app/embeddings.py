@@ -1,3 +1,4 @@
+import logging
 import math
 import os
 from typing import Any
@@ -6,9 +7,12 @@ from dotenv import load_dotenv
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
 
 from app.chunking import chunk_transcript
+from app.error_logging import format_safe_error_meta
 from app.schemas import EmbeddedChunk, EmbedResponse
 
 load_dotenv()
+
+logger = logging.getLogger("meetpilot.ai.embeddings")
 
 _DOCUMENT_TASK_TYPE = "RETRIEVAL_DOCUMENT"
 
@@ -57,6 +61,13 @@ def embed_transcript(
             output_dimensionality=dimensions,
         )
     except Exception as exc:
+        logger.warning(
+            "embed provider_failed model=%s chunks=%d dimensions=%d %s",
+            model,
+            len(chunks),
+            dimensions,
+            format_safe_error_meta(exc),
+        )
         raise EmbeddingError("Failed to generate document embeddings.") from exc
 
     if not isinstance(vectors, list) or len(vectors) != len(chunks):

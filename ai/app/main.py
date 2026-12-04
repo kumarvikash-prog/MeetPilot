@@ -15,6 +15,7 @@ from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
 from app.embeddings import EmbeddingError, embed_transcript
+from app.error_logging import format_safe_error_meta
 from app.extraction import (
     ExtractionError,
     ExtractionSchemaError,
@@ -239,16 +240,28 @@ async def analyze_transcript(
         logger.warning("analyze rejected code=TRANSCRIPT_TOO_LONG duration_ms=%d", _elapsed_ms())
         return _error_response(400, "TRANSCRIPT_TOO_LONG", str(exc))
     except ExtractionSchemaError as exc:
-        logger.warning("analyze failed code=EXTRACTION_SCHEMA_FAILED duration_ms=%d", _elapsed_ms())
+        logger.warning(
+            "analyze failed code=EXTRACTION_SCHEMA_FAILED duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
         return _error_response(502, "EXTRACTION_SCHEMA_FAILED", str(exc))
     except (ModelUnavailableError, ExtractionError) as exc:
-        logger.warning("analyze failed code=AI_MODEL_ERROR duration_ms=%d", _elapsed_ms())
+        logger.warning(
+            "analyze failed code=AI_MODEL_ERROR duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
         return _error_response(502, "AI_MODEL_ERROR", str(exc))
     except TimeoutError:
         logger.warning("analyze failed code=AI_TIMEOUT duration_ms=%d", _elapsed_ms())
         return _error_response(504, "AI_TIMEOUT", "Analysis timed out. Try again later.")
-    except Exception:
-        logger.error("analyze failed code=INTERNAL_ERROR duration_ms=%d", _elapsed_ms())
+    except Exception as exc:
+        logger.error(
+            "analyze failed code=INTERNAL_ERROR duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
         return _error_response(500, "INTERNAL_ERROR", "Analysis failed due to an internal error.")
 
     logger.info(
@@ -282,13 +295,21 @@ async def embed_meeting_transcript(
             timeout=timeout_seconds,
         )
     except EmbeddingError as exc:
-        logger.warning("embed failed code=EMBEDDING_FAILED duration_ms=%d", _elapsed_ms())
+        logger.warning(
+            "embed failed code=EMBEDDING_FAILED duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
         return _error_response(502, "EMBEDDING_FAILED", str(exc))
     except TimeoutError:
         logger.warning("embed failed code=AI_TIMEOUT duration_ms=%d", _elapsed_ms())
         return _error_response(504, "AI_TIMEOUT", "Embedding timed out. Try again later.")
-    except Exception:
-        logger.error("embed failed code=INTERNAL_ERROR duration_ms=%d", _elapsed_ms())
+    except Exception as exc:
+        logger.error(
+            "embed failed code=INTERNAL_ERROR duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
         return _error_response(500, "INTERNAL_ERROR", "Embedding failed due to an internal error.")
 
     logger.info(

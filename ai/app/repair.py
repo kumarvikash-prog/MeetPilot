@@ -1,4 +1,5 @@
 import json
+import logging
 import os
 from typing import Any
 
@@ -6,10 +7,13 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import ValidationError
 
+from app.error_logging import format_safe_error_meta
 from app.prompts import REPAIR_PROMPT
 from app.schemas import RepairResponse, RepairTarget
 
 load_dotenv()
+
+logger = logging.getLogger("meetpilot.ai.repair")
 
 _MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
 
@@ -50,10 +54,21 @@ def repair_excerpts(
                 "transcript": transcript,
             }
         )
-    except (ValidationError, Exception):
+    except (ValidationError, Exception) as exc:
+        logger.warning(
+            "repair failed model=%s targets=%d %s",
+            _MODEL,
+            len(targets),
+            format_safe_error_meta(exc),
+        )
         return {}
 
     if not isinstance(response, RepairResponse):
+        logger.warning(
+            "repair failed model=%s unexpected_type=%s",
+            _MODEL,
+            type(response).__name__,
+        )
         return {}
 
     repairs: dict[str, str | None] = {}

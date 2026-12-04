@@ -1,3 +1,4 @@
+import logging
 import os
 from typing import Any
 
@@ -5,10 +6,13 @@ from dotenv import load_dotenv
 from langchain_google_genai import ChatGoogleGenerativeAI
 from pydantic import ValidationError
 
+from app.error_logging import format_safe_error_meta
 from app.prompts import EXTRACTION_PROMPT
 from app.schemas import ExtractionResult
 
 load_dotenv()
+
+logger = logging.getLogger("meetpilot.ai.extraction")
 
 _MODEL = os.environ.get("GEMINI_MODEL", "gemini-4-hydrogen")
 # Fallback when the primary model returns 503 or an empty response (transient)
@@ -69,7 +73,15 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
     token_llm = (
         llm if llm is not None else ChatGoogleGenerativeAI(model=_MODEL, max_retries=0, timeout=120)
     )
-    token_count = token_llm.get_num_tokens(transcript)
+    try:
+        token_count = token_llm.get_num_tokens(transcript)
+    except Exception as exc:
+        logger.warning(
+            "extract stage=token_count failed model=%s %s",
+            _MODEL,
+            format_safe_error_meta(exc),
+        )
+        raise
     if token_count > _MAX_TOKENS:
         raise TranscriptTooLongError(
             f"Transcript is {token_count} tokens; limit is {_MAX_TOKENS}. "
@@ -96,14 +108,28 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
     try:
         return _invoke(transcript, _MODEL)
     except Exception as exc:
-        if _is_schema_error(exc):
+        is_schema = _is_schema_error(exc)
+        logger.warning(
+            "extract attempt=1 stage=primary failed model=%s schema_error=%s %s",
+            _MODEL,
+            is_schema,
+            format_safe_error_meta(exc),
+        )
+        if is_schema:
             primary_schema_failed = True
         else:
             # Transient API error (503, empty output, etc.) — try fallback immediately
             try:
                 return _invoke(transcript, _FALLBACK_MODEL)
             except Exception as fb_exc:
-                if _is_schema_error(fb_exc):
+                fb_is_schema = _is_schema_error(fb_exc)
+                logger.warning(
+                    "extract attempt=1 stage=fallback failed model=%s schema_error=%s %s",
+                    _FALLBACK_MODEL,
+                    fb_is_schema,
+                    format_safe_error_meta(fb_exc),
+                )
+                if fb_is_schema:
                     primary_schema_failed = True
                 else:
                     raise ModelUnavailableError(
@@ -118,7 +144,14 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
     try:
         return _invoke(transcript, _MODEL)
     except Exception as exc:
-        if _is_schema_error(exc):
+        is_schema = _is_schema_error(exc)
+        logger.warning(
+            "extract attempt=2 stage=primary failed model=%s schema_error=%s %s",
+            _MODEL,
+            is_schema,
+            format_safe_error_meta(exc),
+        )
+        if is_schema:
             raise ExtractionSchemaError(
                 "Extraction output failed schema validation after one retry. "
                 "Malformed output will not be saved."
@@ -127,7 +160,14 @@ def extract_from_transcript(transcript: str, *, llm: Any = None) -> ExtractionRe
         try:
             return _invoke(transcript, _FALLBACK_MODEL)
         except Exception as inner:
-            if _is_schema_error(inner):
+            inner_is_schema = _is_schema_error(inner)
+            logger.warning(
+                "extract attempt=2 stage=fallback failed model=%s schema_error=%s %s",
+                _FALLBACK_MODEL,
+                inner_is_schema,
+                format_safe_error_meta(inner),
+            )
+            if inner_is_schema:
                 raise ExtractionSchemaError(
                     "Extraction output failed schema validation after one retry. "
                     "Malformed output will not be saved."
