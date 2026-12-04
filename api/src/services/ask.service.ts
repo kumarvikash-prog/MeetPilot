@@ -1,10 +1,10 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, sql } from 'drizzle-orm';
 import { db, meetings, meetingChunks, askHistory } from '../db/index.js';
 import { config } from '../config.js';
 import { assertPermission, type WorkspaceRole } from '../permissions.js';
 import { AppError, NotFoundError } from '../utils/errors.js';
 import { aiClientService, type AiClientService } from './ai-client.service.js';
-import type { AskQuestionInput } from '../validators/ask.validator.js';
+import type { AskQuestionInput, ListAskHistoryQuery } from '../validators/ask.validator.js';
 
 export const ABSTENTION_MESSAGE = 'Not enough evidence in your meetings.';
 const RETRIEVAL_LIMIT = 8;
@@ -27,6 +27,23 @@ export interface AskPayload {
 export interface AskResult extends AskPayload {
   historyId: string;
   createdAt: string;
+}
+
+export interface AskHistorySummary {
+  id: string;
+  question: string;
+  answerable: boolean;
+  createdAt: string;
+}
+
+export interface AskHistoryEntry extends AskHistorySummary {
+  answer: string;
+  citations: AskCitation[];
+}
+
+export interface ListAskHistoryResult {
+  entries: AskHistorySummary[];
+  total: number;
 }
 
 interface RetrievedChunk {
@@ -210,6 +227,124 @@ export class AskService {
       createdAt: saved.createdAt.toISOString(),
       ...payload,
     };
+  }
+
+  /**
+   * List caller's own Ask history in the workspace, newest first (D32).
+   */
+  async listHistory(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    query: ListAskHistoryQuery,
+  ): Promise<ListAskHistoryResult> {
+    assertPermission(role, 'ask:history');
+
+    const ownerFilter = and(
+      eq(askHistory.workspaceId, workspaceId),
+      eq(askHistory.userId, userId),
+    );
+
+    const [rows, countRows] = await Promise.all([
+      db
+        .select({
+          id: askHistory.id,
+          question: askHistory.question,
+          answerable: askHistory.answerable,
+          createdAt: askHistory.createdAt,
+        })
+        .from(askHistory)
+        .where(ownerFilter)
+        .orderBy(desc(askHistory.createdAt), desc(askHistory.id))
+        .limit(query.limit)
+        .offset(query.offset),
+      db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(askHistory)
+        .where(ownerFilter),
+    ]);
+
+    return {
+      entries: rows.map((row) => ({
+        id: row.id,
+        question: row.question,
+        answerable: row.answerable,
+        createdAt: row.createdAt.toISOString(),
+      })),
+      total: countRows[0]?.total ?? 0,
+    };
+  }
+
+  /**
+   * Fetch a single Ask history entry if and only if owned by the caller (D32).
+   * Non-existent, cross-team, and other teammates' entries (even for Owner) return 404.
+   */
+  async getHistoryById(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    entryId: string,
+  ): Promise<AskHistoryEntry> {
+    assertPermission(role, 'ask:history');
+
+    const [row] = await db
+      .select({
+        id: askHistory.id,
+        question: askHistory.question,
+        answer: askHistory.answer,
+        answerable: askHistory.answerable,
+        citations: askHistory.citations,
+        createdAt: askHistory.createdAt,
+      })
+      .from(askHistory)
+      .where(
+        and(
+          eq(askHistory.id, entryId),
+          eq(askHistory.workspaceId, workspaceId),
+          eq(askHistory.userId, userId),
+        ),
+      )
+      .limit(1);
+
+    if (!row) {
+      throw new NotFoundError('History entry not found');
+    }
+
+    return {
+      id: row.id,
+      question: row.question,
+      answer: row.answer,
+      answerable: row.answerable,
+      citations: Array.isArray(row.citations) ? (row.citations as AskCitation[]) : [],
+      createdAt: row.createdAt.toISOString(),
+    };
+  }
+
+  /**
+   * Delete a single Ask history entry if and only if owned by the caller (D32).
+   */
+  async deleteHistoryById(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    entryId: string,
+  ): Promise<void> {
+    assertPermission(role, 'ask:history');
+
+    const deleted = await db
+      .delete(askHistory)
+      .where(
+        and(
+          eq(askHistory.id, entryId),
+          eq(askHistory.workspaceId, workspaceId),
+          eq(askHistory.userId, userId),
+        ),
+      )
+      .returning({ id: askHistory.id });
+
+    if (deleted.length === 0) {
+      throw new NotFoundError('History entry not found');
+    }
   }
 }
 

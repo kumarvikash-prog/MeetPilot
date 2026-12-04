@@ -9,3 +9,6 @@ export const askRouter = Router();
 askRouter.use(requireAuth, requireTeam);
 
 askRouter.post('/', askLimiter, AskController.askQuestion);
+askRouter.get('/history', AskController.listHistory);
+askRouter.get('/history/:id', AskController.getHistoryEntry);
+askRouter.delete('/history/:id', AskController.deleteHistoryEntry);
