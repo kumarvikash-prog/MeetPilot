@@ -39,6 +39,7 @@ export interface MeetingActionItem {
   sourceExcerpt: string;
   evidenceVerified: boolean;
   convertedTaskId?: string | null;
+  convertedTaskStatus?: 'todo' | 'in_progress' | 'completed' | null;
   createdAt: string;
   updatedAt: string;
 }

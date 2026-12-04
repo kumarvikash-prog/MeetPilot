@@ -1,5 +1,8 @@
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
   Check,
   CheckCircle2,
   FileText,
@@ -15,11 +18,13 @@ import type {
   MeetingDecision,
   ProcessingStatus,
 } from '../../types/meeting.ts';
+import type { TaskStatus } from '../../types/task.ts';
 import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 import {
   getActionItemSummaryCounts,
   getAnalysisUnavailableCopy,
   getEvidenceBadgeInfo,
+  getSummaryActionItemBadge,
 } from './analysisHelpers.ts';
 import { ActionItemReviewCard } from './ActionItemReviewCard.tsx';
 
@@ -88,7 +93,25 @@ export function TranscriptQuoteBlock({
   );
 }
 
-export function SummaryPanel({ analysis }: { analysis: MeetingAnalysis }) {
+const SUMMARY_PILL_CLASSES = {
+  amber: 'border-amber-200/80 bg-amber-50 text-amber-800',
+  emerald: 'border-emerald-200/80 bg-emerald-50 text-emerald-800',
+  rose: 'border-rose-200/80 bg-rose-50 text-rose-800',
+  indigo: 'border-indigo-200/80 bg-indigo-50 text-indigo-700',
+  slate: 'border-slate-200 bg-slate-100 text-slate-700',
+} as const;
+
+export function SummaryPanel({
+  analysis,
+  actionItems = [],
+  onOpenActionItems,
+}: {
+  analysis: MeetingAnalysis;
+  actionItems?: MeetingActionItem[];
+  onOpenActionItems?: () => void;
+}) {
+  const counts = getActionItemSummaryCounts(actionItems);
+
   return (
     <section
       aria-labelledby="summary-panel-heading"
@@ -134,6 +157,93 @@ export function SummaryPanel({ analysis }: { analysis: MeetingAnalysis }) {
                   <span>{point.text}</span>
                 </li>
               ))}
+            </ul>
+          )}
+        </div>
+
+        <div className="border-t border-slate-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Action items &amp; tasks ({counts.total})
+              </h3>
+              {counts.total > 0 && (
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {counts.pending} pending · {counts.approved} approved · {counts.converted} converted
+                  {counts.converted > 0 && (
+                    <span>
+                      {' '}
+                      ({counts.tasksCompleted} completed
+                      {counts.tasksInProgress > 0 ? `, ${counts.tasksInProgress} in progress` : ''})
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+
+            {onOpenActionItems && counts.total > 0 && (
+              <button
+                type="button"
+                onClick={onOpenActionItems}
+                className="mp-btn-press inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span>Review items</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {actionItems.length === 0 ? (
+            <p className="mt-2.5 text-sm text-slate-500">
+              No action items were proposed for this meeting.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+              {actionItems.map((item) => {
+                const badge = getSummaryActionItemBadge(item);
+                const isTaskCompleted =
+                  Boolean(item.convertedTaskId) && item.convertedTaskStatus === 'completed';
+
+                return (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 shrink-0 rounded-full ${badge.dotClass}`}
+                      />
+                      <span
+                        className={`truncate text-xs sm:text-sm font-medium ${
+                          isTaskCompleted ? 'text-slate-500 line-through' : 'text-slate-800'
+                        }`}
+                        title={item.title}
+                      >
+                        {item.title}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SUMMARY_PILL_CLASSES[badge.tone]}`}
+                      >
+                        {badge.label}
+                      </span>
+                      {item.convertedTaskId && (
+                        <Link
+                          to={`/tasks?taskId=${item.convertedTaskId}`}
+                          aria-label={`View task for ${item.title}`}
+                          className="mp-btn-press inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        >
+                          <span>Task</span>
+                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           )}
         </div>
@@ -212,7 +322,7 @@ export function ActionItemsPanel({
   currentUserId?: string;
   currentRole?: TeamRole | null;
   onItemUpdated?: (updated: MeetingActionItem) => void;
-  onItemConverted?: (actionItemId: string, taskId: string) => void;
+  onItemConverted?: (actionItemId: string, taskId: string, taskStatus: TaskStatus) => void;
 }) {
   if (actionItems.length === 0) {
     return (

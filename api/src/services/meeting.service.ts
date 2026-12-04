@@ -52,6 +52,7 @@ export interface MeetingActionItemDetail {
   sourceExcerpt: string;
   evidenceVerified: boolean;
   convertedTaskId: string | null;
+  convertedTaskStatus: 'todo' | 'in_progress' | 'completed' | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -363,6 +364,7 @@ export class MeetingService {
           sourceExcerpt: actionItems.sourceExcerpt,
           evidenceVerified: actionItems.evidenceVerified,
           convertedTaskId: tasks.id,
+          convertedTaskStatus: tasks.status,
           createdAt: actionItems.createdAt,
           updatedAt: actionItems.updatedAt,
         })

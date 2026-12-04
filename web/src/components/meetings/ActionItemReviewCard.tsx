@@ -17,7 +17,7 @@ import {
 import { actionItemsApi } from '../../api/actionItems.ts';
 import { ApiClientError } from '../../api/client.ts';
 import type { MeetingActionItem } from '../../types/meeting.ts';
-import type { TaskPriority } from '../../types/task.ts';
+import type { TaskPriority, TaskStatus } from '../../types/task.ts';
 import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 import { PriorityIndicator, getAvatarColor } from '../tasks/TaskRow.tsx';
 import { SelectDropdown, type SelectDropdownOption } from './SelectDropdown.tsx';
@@ -26,6 +26,7 @@ import {
   formatTranscriptOwnerNotice,
   getActionItemAssigneeCapabilities,
   getActionItemChipInfo,
+  getConvertedTaskStatusInfo,
   getEditableAssigneeMembers,
 } from './analysisHelpers.ts';
 import { EvidenceBadge, TranscriptQuoteBlock } from './AnalysisPanels.tsx';
@@ -36,7 +37,7 @@ interface ActionItemReviewCardProps {
   currentUserId?: string;
   currentRole?: TeamRole | null;
   onItemUpdated: (updated: MeetingActionItem) => void;
-  onItemConverted: (actionItemId: string, taskId: string) => void;
+  onItemConverted: (actionItemId: string, taskId: string, taskStatus: TaskStatus) => void;
 }
 
 const CHIP_STYLES = {
@@ -172,6 +173,9 @@ export function ActionItemReviewCard({
   const ChipIcon = chipStyle.Icon;
 
   const isConverted = Boolean(item.convertedTaskId);
+  const taskStatusInfo = isConverted
+    ? getConvertedTaskStatusInfo(item.convertedTaskStatus)
+    : null;
   const isBusy = pendingAction !== null;
 
   const dueDateDisplay = formatActionDueDateOrUnknown(item.dueDate);
@@ -370,7 +374,7 @@ export function ActionItemReviewCard({
           : {};
       const res = await actionItemsApi.convertActionItem(item.id, payload);
       setIsPickingConvertAssignee(false);
-      onItemConverted(item.id, res.task.id);
+      onItemConverted(item.id, res.task.id, res.task.status);
       setLiveStatus('Action item converted to task.');
     } catch (err: unknown) {
       setActionError(
@@ -409,14 +413,33 @@ export function ActionItemReviewCard({
         </div>
 
         <div className="order-first sm:order-last flex flex-wrap items-center sm:justify-end gap-1.5 shrink-0">
-          <span
-            key={chip.key}
-            className={`mp-chip-transition inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${chipStyle.pill}`}
-          >
-            <ChipIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
-            <span>{chip.label}</span>
-          </span>
-          <EvidenceBadge evidenceVerified={item.evidenceVerified} />
+            <span
+              key={chip.key}
+              className={`mp-chip-transition inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${chipStyle.pill}`}
+            >
+              <ChipIcon className="h-3 w-3 shrink-0" aria-hidden="true" />
+              <span>{chip.label}</span>
+            </span>
+            {taskStatusInfo && (
+              <span
+                key={taskStatusInfo.status}
+                className={`mp-chip-transition inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${
+                  taskStatusInfo.tone === 'emerald'
+                    ? 'border-emerald-200/80 bg-emerald-50 text-emerald-800'
+                    : taskStatusInfo.tone === 'indigo'
+                      ? 'border-indigo-200/80 bg-indigo-50 text-indigo-700'
+                      : 'border-slate-200 bg-slate-100 text-slate-700'
+                }`}
+              >
+                {taskStatusInfo.status === 'completed' ? (
+                  <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
+                ) : (
+                  <Clock className="h-3 w-3 shrink-0" aria-hidden="true" />
+                )}
+                <span>{taskStatusInfo.label}</span>
+              </span>
+            )}
+            <EvidenceBadge evidenceVerified={item.evidenceVerified} />
         </div>
       </div>
 
@@ -690,9 +713,21 @@ export function ActionItemReviewCard({
           {/* Left: Quiet Context / Status Note */}
           <div className="min-w-0 text-xs">
             {isConverted ? (
-              <span className="inline-flex items-center gap-1.5 font-medium text-indigo-700">
+              <span
+                className={`inline-flex items-center gap-1.5 font-medium ${
+                  taskStatusInfo?.status === 'completed'
+                    ? 'text-emerald-700'
+                    : 'text-indigo-700'
+                }`}
+              >
                 <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
-                <span>Converted to a task — edits are locked</span>
+                <span>
+                  {taskStatusInfo?.status === 'completed'
+                    ? 'Task completed · edits are locked'
+                    : taskStatusInfo?.status === 'in_progress'
+                      ? 'Task in progress · edits are locked'
+                      : 'Converted to a task — edits are locked'}
+                </span>
               </span>
             ) : item.status === 'approved' && !isPickingConvertAssignee ? (
               capabilities.isBlockedForMember && capabilities.convertBlockedMessage ? (

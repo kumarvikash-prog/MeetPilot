@@ -22,6 +22,7 @@ import { tasksApi } from '../../api/tasks.ts';
 import { ApiClientError } from '../../api/client.ts';
 import { useAuth } from '../../context/AuthContext.tsx';
 import type { Meeting, MeetingActionItem, MeetingTranscript } from '../../types/meeting.ts';
+import type { TaskStatus } from '../../types/task.ts';
 import type { TeamMember } from '../../types/workspace.ts';
 import { MeetingStatusBadge } from '../../components/meetings/MeetingStatusBadge.tsx';
 import { PipelineStepper } from '../../components/meetings/PipelineStepper.tsx';
@@ -289,17 +290,26 @@ export default function MeetingDetailPage() {
     });
   }, []);
 
-  const handleActionItemConverted = useCallback((actionItemId: string, taskId: string) => {
-    setMeeting((prev) => {
-      if (!prev) return prev;
-      return {
-        ...prev,
-        actionItems: (prev.actionItems ?? []).map((item) =>
-          item.id === actionItemId ? { ...item, convertedTaskId: taskId } : item,
-        ),
-      };
-    });
-  }, []);
+  const handleActionItemConverted = useCallback(
+    (actionItemId: string, taskId: string, taskStatus: TaskStatus) => {
+      setMeeting((prev) => {
+        if (!prev) return prev;
+        return {
+          ...prev,
+          actionItems: (prev.actionItems ?? []).map((item) =>
+            item.id === actionItemId
+              ? {
+                  ...item,
+                  convertedTaskId: taskId,
+                  convertedTaskStatus: taskStatus,
+                }
+              : item,
+          ),
+        };
+      });
+    },
+    [],
+  );
 
   const selectTab = (key: DetailTabKey) => {
     userPickedTabRef.current = true;
@@ -579,7 +589,11 @@ export default function MeetingDetailPage() {
                   onViewTranscript={() => selectTab('transcript')}
                 />
               ) : activeTab === 'summary' ? (
-                <SummaryPanel analysis={meeting.analysis} />
+                <SummaryPanel
+                  analysis={meeting.analysis}
+                  actionItems={meeting.actionItems ?? []}
+                  onOpenActionItems={() => selectTab('action_items')}
+                />
               ) : activeTab === 'decisions' ? (
                 <DecisionsPanel decisions={meeting.decisions ?? []} />
               ) : (
