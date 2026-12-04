@@ -77,10 +77,11 @@ def sanitize_answer(raw: AnswerResponse, valid_source_ids: set[str]) -> AnswerRe
 
 def _make_chain(model: str, llm: Any = None):
     if llm is None:
+        llm_timeout = int(os.environ.get("AI_ANSWER_LLM_TIMEOUT_SECONDS", "45"))
         llm = ChatGoogleGenerativeAI(
             model=model,
             max_retries=0,
-            timeout=120,
+            timeout=llm_timeout,
         )
     return ANSWER_PROMPT | llm.with_structured_output(AnswerResponse)
 
