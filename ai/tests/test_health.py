@@ -12,6 +12,12 @@ def test_health_no_key_required():
     assert response.json() == {"status": "ok", "service": "meetpilot-ai"}
 
 
+def test_health_head_no_key_required():
+    """Health endpoint also accepts HEAD requests (e.g. UptimeRobot default)."""
+    response = client.head("/health")
+    assert response.status_code == 200
+
+
 def test_non_health_route_requires_key(monkeypatch):
     """Any non-health route is blocked without the correct X-AI-Key header."""
     monkeypatch.setenv("AI_SERVICE_KEY", "test-secret-key-32bytes-minimum!!")

@@ -201,7 +201,7 @@ async def _validation_error_handler(_request: Request, _exc: RequestValidationEr
     return _error_response(422, "VALIDATION_ERROR", "Invalid request payload.")
 
 
-@app.get("/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
 async def health_check():
     return {"status": "ok", "service": "meetpilot-ai"}
 
