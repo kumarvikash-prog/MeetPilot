@@ -1,5 +1,5 @@
 import { and, asc, eq, sql } from 'drizzle-orm';
-import { db, meetings, meetingChunks } from '../db/index.js';
+import { db, meetings, meetingChunks, askHistory } from '../db/index.js';
 import { config } from '../config.js';
 import { assertPermission, type WorkspaceRole } from '../permissions.js';
 import { AppError, NotFoundError } from '../utils/errors.js';
@@ -18,10 +18,15 @@ export interface AskCitation {
   link: string;
 }
 
-export interface AskResult {
+export interface AskPayload {
   answerable: boolean;
   answer: string;
   citations: AskCitation[];
+}
+
+export interface AskResult extends AskPayload {
+  historyId: string;
+  createdAt: string;
 }
 
 interface RetrievedChunk {
@@ -38,7 +43,7 @@ export interface AskServiceDeps {
   similarityThreshold?: number;
 }
 
-function abstain(): AskResult {
+function abstain(): AskPayload {
   return {
     answerable: false,
     answer: ABSTENTION_MESSAGE,
@@ -73,16 +78,11 @@ export class AskService {
     }
   }
 
-  /**
-   * Answer a workspace-scoped question grounded in completed meeting chunks (D12, D18).
-   * Never logs question, source excerpts, or answer text.
-   */
-  async ask(
+  private async resolveAnswer(
     workspaceId: string,
-    _userId: string,
     role: WorkspaceRole,
     input: AskQuestionInput,
-  ): Promise<AskResult> {
+  ): Promise<AskPayload> {
     assertPermission(role, 'ask:query');
 
     if (input.meetingId) {
@@ -175,6 +175,40 @@ export class AskService {
       answerable: true,
       answer: trimmedAnswer,
       citations,
+    };
+  }
+
+  /**
+   * Answer a workspace-scoped question and save one private ask_history entry on success (D12, D18, D32).
+   * Errors are never saved. Question and answer text are never logged.
+   */
+  async ask(
+    workspaceId: string,
+    userId: string,
+    role: WorkspaceRole,
+    input: AskQuestionInput,
+  ): Promise<AskResult> {
+    const payload = await this.resolveAnswer(workspaceId, role, input);
+
+    const [saved] = await db
+      .insert(askHistory)
+      .values({
+        userId,
+        workspaceId,
+        question: input.question,
+        answer: payload.answer,
+        answerable: payload.answerable,
+        citations: payload.citations,
+      })
+      .returning({
+        id: askHistory.id,
+        createdAt: askHistory.createdAt,
+      });
+
+    return {
+      historyId: saved.id,
+      createdAt: saved.createdAt.toISOString(),
+      ...payload,
     };
   }
 }
