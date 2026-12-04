@@ -1,6 +1,8 @@
+import { Link } from 'react-router-dom';
 import {
   AlertTriangle,
-  Calendar,
+  ArrowRight,
+  ArrowUpRight,
   Check,
   CheckCircle2,
   FileText,
@@ -8,7 +10,6 @@ import {
   ListChecks,
   Quote,
   Sparkles,
-  User,
 } from 'lucide-react';
 import type {
   JobStage,
@@ -17,14 +18,17 @@ import type {
   MeetingDecision,
   ProcessingStatus,
 } from '../../types/meeting.ts';
+import type { TaskStatus } from '../../types/task.ts';
+import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 import {
-  formatActionDueDate,
-  formatSuggestedOwner,
+  getActionItemSummaryCounts,
   getAnalysisUnavailableCopy,
   getEvidenceBadgeInfo,
+  getSummaryActionItemBadge,
 } from './analysisHelpers.ts';
+import { ActionItemReviewCard } from './ActionItemReviewCard.tsx';
 
-function EvidenceBadge({ evidenceVerified }: { evidenceVerified: boolean }) {
+export function EvidenceBadge({ evidenceVerified }: { evidenceVerified: boolean }) {
   const badge = getEvidenceBadgeInfo(evidenceVerified);
   const isVerified = badge.tone === 'emerald';
 
@@ -47,7 +51,7 @@ function EvidenceBadge({ evidenceVerified }: { evidenceVerified: boolean }) {
   );
 }
 
-function TranscriptQuoteBlock({
+export function TranscriptQuoteBlock({
   excerpt,
   evidenceVerified,
 }: {
@@ -65,10 +69,8 @@ function TranscriptQuoteBlock({
 
   return (
     <figure
-      className={`rounded-lg border px-3.5 py-2.5 ${
-        evidenceVerified
-          ? 'border-slate-200/80 bg-slate-50/75'
-          : 'border-rose-200/80 bg-rose-50/35'
+      className={`mx-0 w-full rounded-lg px-3.5 py-2.5 ${
+        evidenceVerified ? 'bg-slate-50/90' : 'bg-rose-50/60'
       }`}
     >
       <div className="flex items-start gap-2">
@@ -91,7 +93,25 @@ function TranscriptQuoteBlock({
   );
 }
 
-export function SummaryPanel({ analysis }: { analysis: MeetingAnalysis }) {
+const SUMMARY_PILL_CLASSES = {
+  amber: 'border-amber-200/80 bg-amber-50 text-amber-800',
+  emerald: 'border-emerald-200/80 bg-emerald-50 text-emerald-800',
+  rose: 'border-rose-200/80 bg-rose-50 text-rose-800',
+  indigo: 'border-indigo-200/80 bg-indigo-50 text-indigo-700',
+  slate: 'border-slate-200 bg-slate-100 text-slate-700',
+} as const;
+
+export function SummaryPanel({
+  analysis,
+  actionItems = [],
+  onOpenActionItems,
+}: {
+  analysis: MeetingAnalysis;
+  actionItems?: MeetingActionItem[];
+  onOpenActionItems?: () => void;
+}) {
+  const counts = getActionItemSummaryCounts(actionItems);
+
   return (
     <section
       aria-labelledby="summary-panel-heading"
@@ -140,6 +160,93 @@ export function SummaryPanel({ analysis }: { analysis: MeetingAnalysis }) {
             </ul>
           )}
         </div>
+
+        <div className="border-t border-slate-100 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+              <h3 className="text-sm font-semibold text-slate-900">
+                Action items &amp; tasks ({counts.total})
+              </h3>
+              {counts.total > 0 && (
+                <p className="text-xs text-slate-500 tabular-nums">
+                  {counts.pending} pending · {counts.approved} approved · {counts.converted} converted
+                  {counts.converted > 0 && (
+                    <span>
+                      {' '}
+                      ({counts.tasksCompleted} completed
+                      {counts.tasksInProgress > 0 ? `, ${counts.tasksInProgress} in progress` : ''})
+                    </span>
+                  )}
+                </p>
+              )}
+            </div>
+
+            {onOpenActionItems && counts.total > 0 && (
+              <button
+                type="button"
+                onClick={onOpenActionItems}
+                className="mp-btn-press inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
+                <span>Review items</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </button>
+            )}
+          </div>
+
+          {actionItems.length === 0 ? (
+            <p className="mt-2.5 text-sm text-slate-500">
+              No action items were proposed for this meeting.
+            </p>
+          ) : (
+            <ul className="mt-3 divide-y divide-slate-100 border-t border-slate-100">
+              {actionItems.map((item) => {
+                const badge = getSummaryActionItemBadge(item);
+                const isTaskCompleted =
+                  Boolean(item.convertedTaskId) && item.convertedTaskStatus === 'completed';
+
+                return (
+                  <li
+                    key={item.id}
+                    className="flex flex-wrap sm:flex-nowrap items-center justify-between gap-2.5 py-2.5"
+                  >
+                    <div className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <span
+                        aria-hidden="true"
+                        className={`h-2 w-2 shrink-0 rounded-full ${badge.dotClass}`}
+                      />
+                      <span
+                        className={`truncate text-xs sm:text-sm font-medium ${
+                          isTaskCompleted ? 'text-slate-500 line-through' : 'text-slate-800'
+                        }`}
+                        title={item.title}
+                      >
+                        {item.title}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2 shrink-0 pl-4 sm:pl-0">
+                      <span
+                        className={`inline-flex items-center rounded-full border px-2 py-0.5 text-[11px] font-semibold ${SUMMARY_PILL_CLASSES[badge.tone]}`}
+                      >
+                        {badge.label}
+                      </span>
+                      {item.convertedTaskId && (
+                        <Link
+                          to={`/tasks?taskId=${item.convertedTaskId}`}
+                          aria-label={`View task for ${item.title}`}
+                          className="mp-btn-press inline-flex items-center gap-0.5 rounded-md px-1.5 py-1 text-xs font-medium text-indigo-600 hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                        >
+                          <span>Task</span>
+                          <ArrowUpRight className="h-3 w-3" aria-hidden="true" />
+                        </Link>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
+        </div>
       </div>
     </section>
   );
@@ -174,7 +281,7 @@ export function DecisionsPanel({ decisions }: { decisions: MeetingDecision[] }) 
         {decisions.map((decision) => (
           <li key={decision.id}>
             <article className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-2.5">
                 <div className="max-w-[65ch] space-y-1">
                   <p className="text-sm font-medium leading-snug text-slate-900">
                     {decision.title}
@@ -185,7 +292,9 @@ export function DecisionsPanel({ decisions }: { decisions: MeetingDecision[] }) 
                     </p>
                   )}
                 </div>
-                <EvidenceBadge evidenceVerified={decision.evidenceVerified} />
+                <div className="order-first sm:order-last shrink-0">
+                  <EvidenceBadge evidenceVerified={decision.evidenceVerified} />
+                </div>
               </div>
 
               <TranscriptQuoteBlock
@@ -202,8 +311,18 @@ export function DecisionsPanel({ decisions }: { decisions: MeetingDecision[] }) 
 
 export function ActionItemsPanel({
   actionItems,
+  teamMembers = [],
+  currentUserId,
+  currentRole,
+  onItemUpdated,
+  onItemConverted,
 }: {
   actionItems: MeetingActionItem[];
+  teamMembers?: TeamMember[];
+  currentUserId?: string;
+  currentRole?: TeamRole | null;
+  onItemUpdated?: (updated: MeetingActionItem) => void;
+  onItemConverted?: (actionItemId: string, taskId: string, taskStatus: TaskStatus) => void;
 }) {
   if (actionItems.length === 0) {
     return (
@@ -221,79 +340,52 @@ export function ActionItemsPanel({
     );
   }
 
+  const counts = getActionItemSummaryCounts(actionItems);
+
   return (
     <section aria-labelledby="action-items-panel-heading" className="space-y-3">
-      <div className="flex items-center justify-between px-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <h2
           id="action-items-panel-heading"
           className="text-sm font-semibold text-slate-900"
         >
-          Proposed action items ({actionItems.length})
+          Action items ({counts.total})
         </h2>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600 tabular-nums">
+          <span>{counts.pending} pending</span>
+          <span aria-hidden="true" className="text-slate-300">
+            ·
+          </span>
+          <span>{counts.approved} approved</span>
+          <span aria-hidden="true" className="text-slate-300">
+            ·
+          </span>
+          <span>{counts.converted} converted</span>
+        </div>
       </div>
 
       <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-600">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         <p className="max-w-[70ch] leading-relaxed">
-          These are AI-proposed items for review. Owner names come directly from the
-          transcript and are not assigned to team accounts yet.
+          Review, edit, and approve proposed items before converting them into team tasks.
+          Transcript owner hints stay informational until you assign a team member.
         </p>
       </div>
 
       <ul className="space-y-3">
-        {actionItems.map((item) => {
-          const owner = formatSuggestedOwner(item.suggestedOwnerText);
-          const formattedDate = formatActionDueDate(item.dueDate);
-
-          return (
-            <li key={item.id}>
-              <article className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2.5">
-                  <div className="max-w-[65ch] space-y-1">
-                    <p className="text-sm font-medium leading-snug text-slate-900">
-                      {item.title}
-                    </p>
-                    {item.description?.trim() && (
-                      <p className="text-xs leading-relaxed text-slate-600">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
-                  <EvidenceBadge evidenceVerified={item.evidenceVerified} />
-                </div>
-
-                <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
-                  <div className="flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                    <dt className="text-slate-500">Suggested owner:</dt>
-                    <dd className={owner.isSpecified ? 'font-medium text-slate-800' : 'text-slate-500'}>
-                      {owner.label}
-                      {owner.isSpecified && (
-                        <span className="ml-1 font-normal text-slate-500">(unassigned)</span>
-                      )}
-                    </dd>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <Calendar
-                      className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                      aria-hidden="true"
-                    />
-                    <dt className="text-slate-500">Due date:</dt>
-                    <dd className={formattedDate ? 'font-medium text-slate-800' : 'text-slate-500'}>
-                      {formattedDate ?? 'No date stated'}
-                    </dd>
-                  </div>
-                </dl>
-
-                <TranscriptQuoteBlock
-                  excerpt={item.sourceExcerpt}
-                  evidenceVerified={item.evidenceVerified}
-                />
-              </article>
-            </li>
-          );
-        })}
+        {actionItems.map((item) => (
+          <li key={item.id}>
+            <ActionItemReviewCard
+              item={item}
+              teamMembers={teamMembers}
+              currentUserId={currentUserId}
+              currentRole={currentRole}
+              onItemUpdated={onItemUpdated ?? (() => {})}
+              onItemConverted={onItemConverted ?? (() => {})}
+            />
+          </li>
+        ))}
       </ul>
     </section>
   );

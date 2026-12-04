@@ -8,6 +8,7 @@ interface TaskListProps {
   teamMembers?: TeamMember[];
   currentUserId?: string;
   currentRole?: TeamRole | null;
+  highlightedTaskId?: string | null;
   onEdit?: (task: Task) => void;
   onDelete?: (task: Task) => void;
   onStatusChange?: (task: Task, newStatus: TaskStatus) => void;
@@ -19,6 +20,7 @@ export function TaskList({
   teamMembers,
   currentUserId,
   currentRole,
+  highlightedTaskId,
   onEdit,
   onDelete,
   onStatusChange,
@@ -46,6 +48,7 @@ export function TaskList({
             teamMembers={teamMembers}
             currentUserId={currentUserId}
             currentRole={currentRole}
+            isHighlighted={highlightedTaskId === task.id}
             onEdit={onEdit}
             onDelete={onDelete}
             onStatusChange={onStatusChange}

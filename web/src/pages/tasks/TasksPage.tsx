@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext.tsx';
 import { tasksApi } from '../../api/tasks.ts';
 import type { Task, TaskPriority, TaskStatus } from '../../types/task.ts';
@@ -18,6 +19,8 @@ const PAGE_LIMIT = 20;
 
 export default function TasksPage() {
   const { user, role, team } = useAuth();
+  const [searchParams] = useSearchParams();
+  const highlightedTaskId = searchParams.get('taskId');
 
   const [status, setStatus] = useState<TaskStatus | 'all'>('all');
   const [priority, setPriority] = useState<TaskPriority | 'all'>('all');
@@ -271,6 +274,7 @@ export default function TasksPage() {
             teamMembers={teamMembers}
             currentUserId={user?.id}
             currentRole={role}
+            highlightedTaskId={highlightedTaskId}
             onEdit={handleOpenEditModal}
             onDelete={handleOpenDeleteDialog}
             onStatusChange={handleTaskStatusChange}

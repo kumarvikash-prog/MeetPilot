@@ -38,8 +38,26 @@ export interface MeetingActionItem {
   status: 'pending' | 'approved' | 'rejected';
   sourceExcerpt: string;
   evidenceVerified: boolean;
+  convertedTaskId?: string | null;
+  convertedTaskStatus?: 'todo' | 'in_progress' | 'completed' | null;
   createdAt: string;
   updatedAt: string;
+}
+
+export interface UpdateActionItemPayload {
+  title?: string;
+  description?: string | null;
+  dueDate?: string | null;
+  priority?: 'low' | 'medium' | 'high';
+  assignedUserId?: string | null;
+}
+
+export interface ConvertActionItemPayload {
+  assigneeUserId?: string;
+}
+
+export interface ActionItemResponse {
+  actionItem: MeetingActionItem;
 }
 
 export interface Meeting {
