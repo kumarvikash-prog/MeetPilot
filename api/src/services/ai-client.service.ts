@@ -41,6 +41,29 @@ export const embedResponseSchema = z.object({
 
 export type EmbedResponse = z.infer<typeof embedResponseSchema>;
 
+export const embedQueryResponseSchema = z.object({
+  embedding: z.array(z.number().finite()).length(1536),
+  model: z.string().min(1),
+  dimensions: z.literal(1536),
+});
+
+export type EmbedQueryResponse = z.infer<typeof embedQueryResponseSchema>;
+
+export const answerResponseSchema = z.object({
+  answerable: z.boolean(),
+  answer: z.string(),
+  citations: z.array(z.string()),
+});
+
+export type AnswerResponse = z.infer<typeof answerResponseSchema>;
+
+export interface AiAnswerSource {
+  source_id: string;
+  meeting_title: string;
+  meeting_date: string | null;
+  content: string;
+}
+
 export interface AiClientOptions {
   serviceUrl?: string;
   keyOverride?: string;
@@ -136,6 +159,38 @@ export class AiClientService {
       { transcript },
       embedResponseSchema,
       'AI service returned malformed embedding response',
+      options,
+    );
+  }
+
+  /**
+   * Call FastAPI POST /embed-query to embed a search question with RETRIEVAL_QUERY (D16, D39).
+   * Never logs question text or AI_SERVICE_KEY.
+   */
+  async embedQuery(question: string, options?: AiClientOptions): Promise<EmbedQueryResponse> {
+    return this.postJson(
+      '/embed-query',
+      { question },
+      embedQueryResponseSchema,
+      'AI service returned malformed query embedding response',
+      options,
+    );
+  }
+
+  /**
+   * Call FastAPI POST /answer to generate a source-grounded answer (D18).
+   * Never logs question text, sources, answer, or AI_SERVICE_KEY.
+   */
+  async answerQuestion(
+    question: string,
+    sources: AiAnswerSource[],
+    options?: AiClientOptions,
+  ): Promise<AnswerResponse> {
+    return this.postJson(
+      '/answer',
+      { question, sources },
+      answerResponseSchema,
+      'AI service returned malformed answer response',
       options,
     );
   }

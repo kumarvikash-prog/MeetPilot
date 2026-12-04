@@ -42,3 +42,16 @@ export const uploadLimiter = rateLimit({
     );
   },
 });
+
+export const askLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  skip: () => isTest,
+  handler: (_req, res) => {
+    res.status(429).json(
+      formatErrorResponse('RATE_LIMIT_EXCEEDED', 'Too many Ask requests, please try again later.'),
+    );
+  },
+});

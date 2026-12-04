@@ -21,6 +21,8 @@ export type ActionItemAction =
   | 'action_items:assign'
   | 'action_items:convert';
 
+export type AskAction = 'ask:query' | 'ask:history';
+
 export type WorkspaceAction =
   | 'workspace:view'
   | 'workspace:rename'
@@ -34,7 +36,8 @@ export type WorkspaceAction =
   | 'invitations:revoke'
   | TaskAction
   | MeetingAction
-  | ActionItemAction;
+  | ActionItemAction
+  | AskAction;
 
 export type TeamAction = WorkspaceAction;
 
@@ -124,6 +127,14 @@ const permissionsMap: Record<WorkspaceAction, Record<WorkspaceRole, boolean>> = 
     member: true,
   },
   'action_items:convert': {
+    owner: true,
+    member: true,
+  },
+  'ask:query': {
+    owner: true,
+    member: true,
+  },
+  'ask:history': {
     owner: true,
     member: true,
   },
