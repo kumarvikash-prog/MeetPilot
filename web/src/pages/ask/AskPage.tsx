@@ -1,5 +1,6 @@
 import { useState, FormEvent } from 'react';
-import { MessageSquareText, ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, BookOpen } from 'lucide-react';
+import { AskSubNav } from '../../components/ask/AskSubNav.tsx';
 
 export default function AskPage() {
   const [question, setQuestion] = useState('');
@@ -11,14 +12,14 @@ export default function AskPage() {
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       {/* Header */}
-      <div className="text-center sm:text-left border-b border-slate-200 pb-4">
-        <h1 className="text-xl font-bold tracking-tight text-slate-900 flex items-center gap-2 justify-center sm:justify-start">
-          <MessageSquareText className="w-5 h-5 text-indigo-600" />
-          <span>Ask Meetings</span>
-        </h1>
-        <p className="text-xs text-slate-500 mt-1">
-          Query meeting transcripts across the workspace and receive grounded answers with verifiable citations.
-        </p>
+      <div className="space-y-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Ask Meetings</h1>
+          <p className="text-xs text-slate-500 mt-0.5">
+            Query meeting transcripts across your team and receive grounded answers with citations.
+          </p>
+        </div>
+        <AskSubNav />
       </div>
 
       {/* Question Form */}
