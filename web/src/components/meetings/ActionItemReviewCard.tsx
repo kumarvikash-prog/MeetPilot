@@ -3,11 +3,9 @@ import { Link } from 'react-router-dom';
 import {
   AlertCircle,
   ArrowUpRight,
-  Calendar,
   Check,
   CheckCircle2,
   Clock,
-  Info,
   Loader2,
   Lock,
   Pencil,
@@ -385,7 +383,7 @@ export function ActionItemReviewCard({
 
   return (
     <article
-      className={`scroll-mt-20 space-y-3.5 rounded-xl border bg-white p-4 sm:p-5 mp-card-interactive ${
+      className={`scroll-mt-20 space-y-2.5 rounded-xl border bg-white p-3.5 sm:p-4 mp-card-interactive ${
         isConverted
           ? 'border-indigo-200/75 bg-indigo-50/15'
           : item.status === 'rejected'
@@ -397,9 +395,9 @@ export function ActionItemReviewCard({
         {liveStatus}
       </div>
 
-      {/* Header + Chips (chips above title on mobile so title gets full width) */}
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-3">
-        <div className="min-w-0 flex-1 space-y-1">
+      {/* Zone 1: Header (Title & Description | Status & Evidence Chips) */}
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-4">
+        <div className="min-w-0 flex-1 space-y-0.5">
           <h3 className="max-w-[65ch] text-sm font-semibold leading-snug text-slate-900">
             {item.title}
           </h3>
@@ -410,7 +408,7 @@ export function ActionItemReviewCard({
           )}
         </div>
 
-        <div className="order-first sm:order-last flex flex-wrap items-center gap-1.5 shrink-0">
+        <div className="order-first sm:order-last flex flex-wrap items-center sm:justify-end gap-1.5 shrink-0">
           <span
             key={chip.key}
             className={`mp-chip-transition inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${chipStyle.pill}`}
@@ -422,12 +420,12 @@ export function ActionItemReviewCard({
         </div>
       </div>
 
-      {/* Inline Edit Form */}
+      {/* Zone 2: Inline Edit Form OR Compact Split Body (Quote left | Properties right) */}
       {isEditing ? (
         <form
           onSubmit={handleSaveEdit}
           aria-labelledby={formHeadingId}
-          className="mp-panel-enter -mx-4 sm:-mx-5 space-y-3 border-y border-slate-200/80 bg-slate-50/75 px-4 py-3.5 sm:px-5 sm:py-4"
+          className="mp-panel-enter -mx-3.5 sm:-mx-4 space-y-3 border-y border-slate-200/80 bg-slate-50/75 px-3.5 py-3 sm:px-4 sm:py-3.5"
         >
           <div className="flex items-center justify-between">
             <h4 id={formHeadingId} className="text-xs font-semibold text-slate-800">
@@ -572,67 +570,63 @@ export function ActionItemReviewCard({
           </div>
         </form>
       ) : (
-        <>
-          {/* Metadata Row */}
-          <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
-            <div className="flex items-center gap-1.5">
-              <dt className="text-slate-500">Priority:</dt>
-              <dd>
-                <PriorityIndicator priority={item.priority} />
-              </dd>
-            </div>
+        <div className="grid grid-cols-1 md:grid-cols-[1fr_248px] gap-3 md:gap-4 items-start">
+          {/* Left: Verbatim Quote + Transcript Owner Hint */}
+          <div className="min-w-0 space-y-1.5">
+            <TranscriptQuoteBlock
+              excerpt={item.sourceExcerpt}
+              evidenceVerified={item.evidenceVerified}
+            />
+            {!item.assignedUserId && (
+              <p className="text-[11px] text-slate-500">
+                {transcriptOwnerNotice.text}
+              </p>
+            )}
+          </div>
 
-            <div className="flex items-center gap-1.5">
-              <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <dt className="text-slate-500">Due date:</dt>
-              <dd
-                className={
-                  dueDateDisplay.isKnown
-                    ? 'font-medium text-slate-800 tabular-nums'
-                    : 'text-slate-500'
-                }
-              >
-                {dueDateDisplay.label}
-              </dd>
-            </div>
+          {/* Right: Structured Properties Panel (Priority, Due date, Proposed assignee) */}
+          <dl className="grid grid-cols-[112px_1fr] items-center gap-x-2 gap-y-2 border-t border-slate-100 pt-2.5 md:border-t-0 md:border-l md:border-slate-100 md:pt-0 md:pl-4 text-xs">
+            <dt className="text-slate-500">Priority</dt>
+            <dd className="min-w-0">
+              <PriorityIndicator priority={item.priority} />
+            </dd>
 
-            <div className="flex items-center gap-1.5">
-              <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <dt className="text-slate-500">Proposed assignee:</dt>
-              <dd>
-                {item.assignedUserId ? (
-                  <span className="inline-flex items-center gap-1.5 font-medium text-slate-800">
-                    <span
-                      className={`inline-flex h-4 w-4 items-center justify-center rounded-full border text-[9px] font-semibold ${getAvatarColor(
-                        item.assignedUserId,
-                      )}`}
-                    >
-                      {getMemberInitials(assignedMember?.displayName, assignedMember?.email)}
-                    </span>
-                    <span>{assignedMember?.displayName || 'Team member'}</span>
+            <dt className="text-slate-500">Due date</dt>
+            <dd
+              className={`min-w-0 truncate ${
+                dueDateDisplay.isKnown
+                  ? 'font-medium text-slate-800 tabular-nums'
+                  : 'text-slate-500'
+              }`}
+            >
+              {dueDateDisplay.label}
+            </dd>
+
+            <dt className="text-slate-500">Proposed assignee</dt>
+            <dd className="min-w-0">
+              {item.assignedUserId ? (
+                <span
+                  className="inline-flex max-w-full items-center gap-1.5 font-medium text-slate-800"
+                  title={assignedMember?.displayName || 'Team member'}
+                >
+                  <span
+                    className={`inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[9px] font-semibold ${getAvatarColor(
+                      item.assignedUserId,
+                    )}`}
+                  >
+                    {getMemberInitials(assignedMember?.displayName, assignedMember?.email)}
                   </span>
-                ) : (
-                  <span className="text-slate-500">Unknown</span>
-                )}
-              </dd>
-            </div>
+                  <span className="truncate">
+                    {assignedMember?.displayName || 'Team member'}
+                  </span>
+                </span>
+              ) : (
+                <span className="text-slate-500">Unknown</span>
+              )}
+            </dd>
           </dl>
-
-          {/* Transcript Suggested Owner Hint */}
-          {!item.assignedUserId && (
-            <p className="flex items-center gap-1.5 text-xs text-slate-600">
-              <Info className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <span>{transcriptOwnerNotice.text}</span>
-            </p>
-          )}
-        </>
+        </div>
       )}
-
-      {/* Verbatim Quote Block */}
-      <TranscriptQuoteBlock
-        excerpt={item.sourceExcerpt}
-        evidenceVerified={item.evidenceVerified}
-      />
 
       {/* Inline Assignee Picker when Owner Converts an Unassigned Item */}
       {isPickingConvertAssignee && !isConverted && (
@@ -660,7 +654,7 @@ export function ActionItemReviewCard({
               type="button"
               onClick={() => setIsPickingConvertAssignee(false)}
               disabled={isBusy}
-              className="mp-btn-press min-h-[40px] sm:min-h-[36px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="mp-btn-press min-h-[38px] sm:min-h-[34px] rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               Cancel
             </button>
@@ -668,7 +662,7 @@ export function ActionItemReviewCard({
               type="button"
               onClick={() => void handleConvert(convertAssigneeUserId)}
               disabled={isBusy || !convertAssigneeUserId}
-              className="mp-btn-press inline-flex min-h-[40px] sm:min-h-[36px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[34px] items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             >
               {pendingAction === 'convert' && (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
@@ -690,127 +684,127 @@ export function ActionItemReviewCard({
         </div>
       )}
 
-      {/* Role-aware Conversion Guidance (Step 6.4) */}
-      {!isConverted && item.status === 'approved' && !isPickingConvertAssignee && (
-        capabilities.isBlockedForMember && capabilities.convertBlockedMessage ? (
-          actionError !== capabilities.convertBlockedMessage && (
-            <p className="flex items-start gap-1.5 text-xs text-slate-600">
-              <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-              <span>{capabilities.convertBlockedMessage}</span>
-            </p>
-          )
-        ) : !item.assignedUserId ? (
-          <p className="flex items-center gap-1.5 text-xs text-slate-600">
-            <Info className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-            <span>{capabilities.unassignedConvertHint}</span>
-          </p>
-        ) : null
-      )}
-
-      {/* Action Footer */}
-      <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-3">
-        {isConverted && item.convertedTaskId ? (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <span className="text-xs font-medium text-indigo-700">
-              Converted to a task — edits are locked
-            </span>
-            <Link
-              to={`/tasks?taskId=${item.convertedTaskId}`}
-              className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-            >
-              <span>View task</span>
-              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+      {/* Zone 3: Unified Action Bar */}
+      {!isEditing && (
+        <footer className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 border-t border-slate-100 pt-2.5">
+          {/* Left: Quiet Context / Status Note */}
+          <div className="min-w-0 text-xs">
+            {isConverted ? (
+              <span className="inline-flex items-center gap-1.5 font-medium text-indigo-700">
+                <Lock className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>Converted to a task — edits are locked</span>
+              </span>
+            ) : item.status === 'approved' && !isPickingConvertAssignee ? (
+              capabilities.isBlockedForMember && capabilities.convertBlockedMessage ? (
+                actionError !== capabilities.convertBlockedMessage && (
+                  <span className="inline-flex items-start gap-1.5 text-slate-600">
+                    <Lock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
+                    <span>{capabilities.convertBlockedMessage}</span>
+                  </span>
+                )
+              ) : !item.assignedUserId ? (
+                <span className="text-slate-500">{capabilities.unassignedConvertHint}</span>
+              ) : null
+            ) : null}
           </div>
-        ) : (
-          <div className="flex w-full flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2">
-              {item.status === 'pending' && (
-                <>
-                  <button
-                    type="button"
-                    onClick={() => void runTransition('approve')}
-                    disabled={isBusy}
-                    className="mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
-                  >
-                    {pendingAction === 'approve' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <Check className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>Approve</span>
-                  </button>
 
-                  <button
-                    type="button"
-                    onClick={() => void runTransition('reject')}
-                    disabled={isBusy}
-                    className="mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
-                  >
-                    {pendingAction === 'reject' ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                    ) : (
-                      <X className="h-3.5 w-3.5" aria-hidden="true" />
-                    )}
-                    <span>Reject</span>
-                  </button>
-                </>
-              )}
-
-              {item.status === 'approved' && (
-                <button
-                  type="button"
-                  onClick={() => void handleConvert()}
-                  disabled={isBusy}
-                  aria-disabled={capabilities.isBlockedForMember}
-                  className={`mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
-                    capabilities.isBlockedForMember
-                      ? 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-500 focus-visible:ring-slate-400'
-                      : 'bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 focus-visible:ring-indigo-500'
-                  }`}
-                >
-                  {pendingAction === 'convert' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : capabilities.isBlockedForMember ? (
-                    <Lock className="h-3.5 w-3.5" aria-hidden="true" />
-                  ) : (
-                    <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>Convert to task</span>
-                </button>
-              )}
-
-              {(item.status === 'approved' || item.status === 'rejected') && (
-                <button
-                  type="button"
-                  onClick={() => void runTransition('reopen')}
-                  disabled={isBusy}
-                  className="mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  {pendingAction === 'reopen' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                  ) : (
-                    <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                  )}
-                  <span>Reopen</span>
-                </button>
-              )}
-            </div>
-
-            {!isEditing && (
-              <button
-                type="button"
-                onClick={openInlineEdit}
-                disabled={isBusy}
-                className="mp-btn-press inline-flex min-h-[40px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+          {/* Right: Clean Button Hierarchy (Secondary -> Primary CTA) */}
+          <div className="flex flex-wrap items-center sm:justify-end gap-2 shrink-0">
+            {isConverted && item.convertedTaskId ? (
+              <Link
+                to={`/tasks?taskId=${item.convertedTaskId}`}
+                className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
               >
-                <Pencil className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
-                <span>Edit</span>
-              </button>
+                <span>View task</span>
+                <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  onClick={openInlineEdit}
+                  disabled={isBusy}
+                  className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <Pencil className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                  <span>Edit</span>
+                </button>
+
+                {(item.status === 'approved' || item.status === 'rejected') && (
+                  <button
+                    type="button"
+                    onClick={() => void runTransition('reopen')}
+                    disabled={isBusy}
+                    className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                  >
+                    {pendingAction === 'reopen' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : (
+                      <RotateCcw className="h-3.5 w-3.5 text-slate-500" aria-hidden="true" />
+                    )}
+                    <span>Reopen</span>
+                  </button>
+                )}
+
+                {item.status === 'pending' && (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => void runTransition('reject')}
+                      disabled={isBusy}
+                      className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg border border-rose-200 bg-white px-3 py-1.5 text-xs font-medium text-rose-700 hover:bg-rose-50 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500"
+                    >
+                      {pendingAction === 'reject' ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <X className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>Reject</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => void runTransition('approve')}
+                      disabled={isBusy}
+                      className="mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-emerald-700 disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-600 focus-visible:ring-offset-1"
+                    >
+                      {pendingAction === 'approve' ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Check className="h-3.5 w-3.5" aria-hidden="true" />
+                      )}
+                      <span>Approve</span>
+                    </button>
+                  </>
+                )}
+
+                {item.status === 'approved' && (
+                  <button
+                    type="button"
+                    onClick={() => void handleConvert()}
+                    disabled={isBusy}
+                    aria-disabled={capabilities.isBlockedForMember}
+                    className={`mp-btn-press inline-flex min-h-[38px] sm:min-h-[32px] items-center gap-1.5 rounded-lg px-3.5 py-1.5 text-xs font-semibold focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-1 ${
+                      capabilities.isBlockedForMember
+                        ? 'cursor-not-allowed border border-slate-200 bg-slate-100 text-slate-500 focus-visible:ring-slate-400'
+                        : 'bg-indigo-600 text-white hover:bg-indigo-700 disabled:opacity-50 focus-visible:ring-indigo-500'
+                    }`}
+                  >
+                    {pendingAction === 'convert' ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    ) : capabilities.isBlockedForMember ? (
+                      <Lock className="h-3.5 w-3.5" aria-hidden="true" />
+                    ) : (
+                      <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    )}
+                    <span>Convert to task</span>
+                  </button>
+                )}
+              </>
             )}
           </div>
-        )}
-      </footer>
+        </footer>
+      )}
     </article>
   );
 }

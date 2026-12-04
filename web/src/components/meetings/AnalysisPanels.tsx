@@ -64,10 +64,8 @@ export function TranscriptQuoteBlock({
 
   return (
     <figure
-      className={`rounded-lg border px-3.5 py-2.5 ${
-        evidenceVerified
-          ? 'border-slate-200/80 bg-slate-50/75'
-          : 'border-rose-200/80 bg-rose-50/35'
+      className={`mx-0 w-full rounded-lg px-3.5 py-2.5 ${
+        evidenceVerified ? 'bg-slate-50/90' : 'bg-rose-50/60'
       }`}
     >
       <div className="flex items-start gap-2">

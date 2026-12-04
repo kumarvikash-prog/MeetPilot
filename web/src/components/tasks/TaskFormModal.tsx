@@ -1,10 +1,12 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Loader2, AlertCircle, CheckSquare } from 'lucide-react';
 import { tasksApi } from '../../api/tasks.ts';
 import { ApiClientError } from '../../api/client.ts';
 import type { Task, TaskPriority, TaskStatus, CreateTaskInput, UpdateTaskInput } from '../../types/task.ts';
 import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 import type { User } from '../../types/auth.ts';
+import { SelectDropdown, type SelectDropdownOption } from '../meetings/SelectDropdown.tsx';
+import { getAvatarColor } from './TaskRow.tsx';
 
 interface TaskFormModalProps {
   isOpen: boolean;
@@ -30,6 +32,58 @@ function getInitials(name?: string, email?: string): string {
   }
   return '??';
 }
+
+function PrioritySignalBars({ priority }: { priority: TaskPriority }) {
+  if (priority === 'high') {
+    return (
+      <svg className="h-3.5 w-3.5 text-rose-600" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <rect x="2" y="10" width="3" height="4" rx="0.5" />
+        <rect x="6.5" y="6" width="3" height="8" rx="0.5" />
+        <rect x="11" y="2" width="3" height="12" rx="0.5" />
+      </svg>
+    );
+  }
+  if (priority === 'medium') {
+    return (
+      <svg className="h-3.5 w-3.5 text-amber-600" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+        <rect x="2" y="10" width="3" height="4" rx="0.5" />
+        <rect x="6.5" y="6" width="3" height="8" rx="0.5" />
+        <rect x="11" y="2" width="3" height="12" rx="0.5" className="opacity-25" />
+      </svg>
+    );
+  }
+  return (
+    <svg className="h-3.5 w-3.5 text-slate-400" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+      <rect x="2" y="10" width="3" height="4" rx="0.5" />
+      <rect x="6.5" y="6" width="3" height="8" rx="0.5" className="opacity-25" />
+      <rect x="11" y="2" width="3" height="12" rx="0.5" className="opacity-25" />
+    </svg>
+  );
+}
+
+const STATUS_OPTIONS: ReadonlyArray<SelectDropdownOption<TaskStatus>> = [
+  {
+    value: 'todo',
+    label: 'To do',
+    leading: <span className="h-2 w-2 rounded-full bg-slate-400" aria-hidden="true" />,
+  },
+  {
+    value: 'in_progress',
+    label: 'In progress',
+    leading: <span className="h-2 w-2 rounded-full bg-amber-500" aria-hidden="true" />,
+  },
+  {
+    value: 'completed',
+    label: 'Completed',
+    leading: <span className="h-2 w-2 rounded-full bg-emerald-500" aria-hidden="true" />,
+  },
+];
+
+const PRIORITY_OPTIONS: ReadonlyArray<SelectDropdownOption<TaskPriority>> = [
+  { value: 'low', label: 'Low', leading: <PrioritySignalBars priority="low" /> },
+  { value: 'medium', label: 'Medium', leading: <PrioritySignalBars priority="medium" /> },
+  { value: 'high', label: 'High', leading: <PrioritySignalBars priority="high" /> },
+];
 
 export function TaskFormModal({
   isOpen,
@@ -105,11 +159,32 @@ export function TaskFormModal({
     }
   }, [isOpen]);
 
+  const assigneeOptions = useMemo<ReadonlyArray<SelectDropdownOption<string>>>(
+    () =>
+      teamMembers.map((member) => ({
+        value: member.id,
+        label: `${member.displayName}${member.role === 'owner' ? ' (Owner)' : ''}${
+          member.id === currentUser?.id ? ' — You' : ''
+        }`,
+        leading: (
+          <span
+            className={`inline-flex h-5 w-5 items-center justify-center rounded-full border text-[10px] font-semibold ${getAvatarColor(
+              member.id,
+            )}`}
+            aria-hidden="true"
+          >
+            {getInitials(member.displayName, member.email)}
+          </span>
+        ),
+      })),
+    [teamMembers, currentUser?.id],
+  );
+
   // Handle Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !isSubmitting) {
+      if (e.key === 'Escape' && !e.defaultPrevented && !isSubmitting) {
         onClose();
       }
     };
@@ -382,26 +457,27 @@ export function TaskFormModal({
 
           {/* Assignee Selection (Role-Gated per §5.1) */}
           <div>
-            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+            <label
+              id="task-assignee-label"
+              htmlFor="task-assignee-select"
+              className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1"
+            >
               Assignee <span className="text-rose-500">*</span>
             </label>
 
             {isOwner ? (
               <div>
-                <select
+                <SelectDropdown
                   id="task-assignee-select"
+                  labelId="task-assignee-label"
                   value={assigneeUserId}
-                  onChange={(e) => setAssigneeUserId(e.target.value)}
+                  options={assigneeOptions}
+                  onChange={setAssigneeUserId}
                   disabled={isSubmitting}
-                  className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white text-slate-900 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
-                >
-                  {teamMembers.map((member) => (
-                    <option key={member.id} value={member.id}>
-                      {member.displayName} {member.role === 'owner' ? '(Owner)' : ''} {member.id === currentUser?.id ? '— You' : ''}
-                    </option>
-                  ))}
-                </select>
-                <p className="mt-1 text-[11px] text-slate-500">
+                  placeholder="Select assignee"
+                  describedById="task-assignee-hint"
+                />
+                <p id="task-assignee-hint" className="mt-1 text-[11px] text-slate-500">
                   Owners can assign tasks to any member of this team.
                 </p>
               </div>
@@ -431,38 +507,40 @@ export function TaskFormModal({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
             {/* Status */}
             <div>
-              <label htmlFor="task-status-select" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label
+                id="task-status-label"
+                htmlFor="task-status-select"
+                className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1"
+              >
                 Status
               </label>
-              <select
+              <SelectDropdown
                 id="task-status-select"
+                labelId="task-status-label"
                 value={status}
-                onChange={(e) => setStatus(e.target.value as TaskStatus)}
+                options={STATUS_OPTIONS}
+                onChange={setStatus}
                 disabled={isSubmitting}
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white text-slate-900 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
-              >
-                <option value="todo">To do</option>
-                <option value="in_progress">In progress</option>
-                <option value="completed">Completed</option>
-              </select>
+              />
             </div>
 
             {/* Priority */}
             <div>
-              <label htmlFor="task-priority-select" className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              <label
+                id="task-priority-label"
+                htmlFor="task-priority-select"
+                className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1"
+              >
                 Priority
               </label>
-              <select
+              <SelectDropdown
                 id="task-priority-select"
+                labelId="task-priority-label"
                 value={priority}
-                onChange={(e) => setPriority(e.target.value as TaskPriority)}
+                options={PRIORITY_OPTIONS}
+                onChange={setPriority}
                 disabled={isSubmitting}
-                className="w-full h-9 px-3 rounded-lg border border-slate-200 text-xs bg-white text-slate-900 shadow-2xs focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition-colors"
-              >
-                <option value="low">Low</option>
-                <option value="medium">Medium</option>
-                <option value="high">High</option>
-              </select>
+              />
             </div>
           </div>
 
