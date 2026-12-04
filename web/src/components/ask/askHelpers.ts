@@ -66,3 +66,51 @@ export function getCitationCountLabel(count: number): string {
   if (count === 1) return '1 cited passage';
   return `${count} cited passages`;
 }
+
+export const ASK_QUESTION_MAX_LENGTH = 500;
+
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export interface AskScope {
+  meetingId: string | null;
+  meetingTitle: string | null;
+}
+
+export function buildAskAboutMeetingUrl(meetingId: string, meetingTitle: string): string {
+  const params = new URLSearchParams({
+    meetingId,
+    title: meetingTitle,
+  });
+  return `/ask?${params.toString()}`;
+}
+
+export function parseAskScopeFromSearchParams(searchParams: URLSearchParams): AskScope {
+  const rawMeetingId = searchParams.get('meetingId')?.trim() || '';
+  if (!UUID_PATTERN.test(rawMeetingId)) {
+    return { meetingId: null, meetingTitle: null };
+  }
+  const rawTitle = searchParams.get('title')?.trim() || null;
+  return {
+    meetingId: rawMeetingId,
+    meetingTitle: rawTitle,
+  };
+}
+
+export interface QuestionLengthInfo {
+  trimmedLength: number;
+  maxLength: number;
+  isNearLimit: boolean;
+  isOverLimit: boolean;
+  canSubmit: boolean;
+}
+
+export function getQuestionLengthInfo(question: string): QuestionLengthInfo {
+  const trimmedLength = question.trim().length;
+  return {
+    trimmedLength,
+    maxLength: ASK_QUESTION_MAX_LENGTH,
+    isNearLimit: trimmedLength >= ASK_QUESTION_MAX_LENGTH - 50,
+    isOverLimit: trimmedLength > ASK_QUESTION_MAX_LENGTH,
+    canSubmit: trimmedLength >= 1 && trimmedLength <= ASK_QUESTION_MAX_LENGTH,
+  };
+}
