@@ -1,6 +1,5 @@
 import {
   AlertTriangle,
-  Calendar,
   Check,
   CheckCircle2,
   FileText,
@@ -8,7 +7,6 @@ import {
   ListChecks,
   Quote,
   Sparkles,
-  User,
 } from 'lucide-react';
 import type {
   JobStage,
@@ -17,14 +15,15 @@ import type {
   MeetingDecision,
   ProcessingStatus,
 } from '../../types/meeting.ts';
+import type { TeamMember, TeamRole } from '../../types/workspace.ts';
 import {
-  formatActionDueDate,
-  formatSuggestedOwner,
+  getActionItemSummaryCounts,
   getAnalysisUnavailableCopy,
   getEvidenceBadgeInfo,
 } from './analysisHelpers.ts';
+import { ActionItemReviewCard } from './ActionItemReviewCard.tsx';
 
-function EvidenceBadge({ evidenceVerified }: { evidenceVerified: boolean }) {
+export function EvidenceBadge({ evidenceVerified }: { evidenceVerified: boolean }) {
   const badge = getEvidenceBadgeInfo(evidenceVerified);
   const isVerified = badge.tone === 'emerald';
 
@@ -47,7 +46,7 @@ function EvidenceBadge({ evidenceVerified }: { evidenceVerified: boolean }) {
   );
 }
 
-function TranscriptQuoteBlock({
+export function TranscriptQuoteBlock({
   excerpt,
   evidenceVerified,
 }: {
@@ -174,7 +173,7 @@ export function DecisionsPanel({ decisions }: { decisions: MeetingDecision[] }) 
         {decisions.map((decision) => (
           <li key={decision.id}>
             <article className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2.5">
+              <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-2 sm:gap-2.5">
                 <div className="max-w-[65ch] space-y-1">
                   <p className="text-sm font-medium leading-snug text-slate-900">
                     {decision.title}
@@ -185,7 +184,9 @@ export function DecisionsPanel({ decisions }: { decisions: MeetingDecision[] }) 
                     </p>
                   )}
                 </div>
-                <EvidenceBadge evidenceVerified={decision.evidenceVerified} />
+                <div className="order-first sm:order-last shrink-0">
+                  <EvidenceBadge evidenceVerified={decision.evidenceVerified} />
+                </div>
               </div>
 
               <TranscriptQuoteBlock
@@ -202,8 +203,18 @@ export function DecisionsPanel({ decisions }: { decisions: MeetingDecision[] }) 
 
 export function ActionItemsPanel({
   actionItems,
+  teamMembers = [],
+  currentUserId,
+  currentRole,
+  onItemUpdated,
+  onItemConverted,
 }: {
   actionItems: MeetingActionItem[];
+  teamMembers?: TeamMember[];
+  currentUserId?: string;
+  currentRole?: TeamRole | null;
+  onItemUpdated?: (updated: MeetingActionItem) => void;
+  onItemConverted?: (actionItemId: string, taskId: string) => void;
 }) {
   if (actionItems.length === 0) {
     return (
@@ -221,79 +232,52 @@ export function ActionItemsPanel({
     );
   }
 
+  const counts = getActionItemSummaryCounts(actionItems);
+
   return (
     <section aria-labelledby="action-items-panel-heading" className="space-y-3">
-      <div className="flex items-center justify-between px-0.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-0.5">
         <h2
           id="action-items-panel-heading"
           className="text-sm font-semibold text-slate-900"
         >
-          Proposed action items ({actionItems.length})
+          Action items ({counts.total})
         </h2>
+
+        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium text-slate-600 tabular-nums">
+          <span>{counts.pending} pending</span>
+          <span aria-hidden="true" className="text-slate-300">
+            ·
+          </span>
+          <span>{counts.approved} approved</span>
+          <span aria-hidden="true" className="text-slate-300">
+            ·
+          </span>
+          <span>{counts.converted} converted</span>
+        </div>
       </div>
 
       <div className="flex items-start gap-2.5 rounded-lg border border-slate-200 bg-slate-50/90 px-3.5 py-2.5 text-xs text-slate-600">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-slate-400" aria-hidden="true" />
         <p className="max-w-[70ch] leading-relaxed">
-          These are AI-proposed items for review. Owner names come directly from the
-          transcript and are not assigned to team accounts yet.
+          Review, edit, and approve proposed items before converting them into team tasks.
+          Transcript owner hints stay informational until you assign a team member.
         </p>
       </div>
 
       <ul className="space-y-3">
-        {actionItems.map((item) => {
-          const owner = formatSuggestedOwner(item.suggestedOwnerText);
-          const formattedDate = formatActionDueDate(item.dueDate);
-
-          return (
-            <li key={item.id}>
-              <article className="space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
-                <div className="flex flex-wrap items-start justify-between gap-2.5">
-                  <div className="max-w-[65ch] space-y-1">
-                    <p className="text-sm font-medium leading-snug text-slate-900">
-                      {item.title}
-                    </p>
-                    {item.description?.trim() && (
-                      <p className="text-xs leading-relaxed text-slate-600">
-                        {item.description}
-                      </p>
-                    )}
-                  </div>
-                  <EvidenceBadge evidenceVerified={item.evidenceVerified} />
-                </div>
-
-                <dl className="flex flex-wrap items-center gap-x-5 gap-y-2 text-xs text-slate-600">
-                  <div className="flex items-center gap-1.5">
-                    <User className="h-3.5 w-3.5 shrink-0 text-slate-400" aria-hidden="true" />
-                    <dt className="text-slate-500">Suggested owner:</dt>
-                    <dd className={owner.isSpecified ? 'font-medium text-slate-800' : 'text-slate-500'}>
-                      {owner.label}
-                      {owner.isSpecified && (
-                        <span className="ml-1 font-normal text-slate-500">(unassigned)</span>
-                      )}
-                    </dd>
-                  </div>
-
-                  <div className="flex items-center gap-1.5">
-                    <Calendar
-                      className="h-3.5 w-3.5 shrink-0 text-slate-400"
-                      aria-hidden="true"
-                    />
-                    <dt className="text-slate-500">Due date:</dt>
-                    <dd className={formattedDate ? 'font-medium text-slate-800' : 'text-slate-500'}>
-                      {formattedDate ?? 'No date stated'}
-                    </dd>
-                  </div>
-                </dl>
-
-                <TranscriptQuoteBlock
-                  excerpt={item.sourceExcerpt}
-                  evidenceVerified={item.evidenceVerified}
-                />
-              </article>
-            </li>
-          );
-        })}
+        {actionItems.map((item) => (
+          <li key={item.id}>
+            <ActionItemReviewCard
+              item={item}
+              teamMembers={teamMembers}
+              currentUserId={currentUserId}
+              currentRole={currentRole}
+              onItemUpdated={onItemUpdated ?? (() => {})}
+              onItemConverted={onItemConverted ?? (() => {})}
+            />
+          </li>
+        ))}
       </ul>
     </section>
   );

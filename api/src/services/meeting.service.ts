@@ -8,6 +8,7 @@ import {
   meetingAnalyses,
   decisions,
   actionItems,
+  tasks,
   users,
 } from '../db/index.js';
 import { storageService, type StorageService } from './storage.service.js';
@@ -50,6 +51,7 @@ export interface MeetingActionItemDetail {
   status: 'pending' | 'approved' | 'rejected';
   sourceExcerpt: string;
   evidenceVerified: boolean;
+  convertedTaskId: string | null;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -360,10 +362,12 @@ export class MeetingService {
           status: actionItems.status,
           sourceExcerpt: actionItems.sourceExcerpt,
           evidenceVerified: actionItems.evidenceVerified,
+          convertedTaskId: tasks.id,
           createdAt: actionItems.createdAt,
           updatedAt: actionItems.updatedAt,
         })
         .from(actionItems)
+        .leftJoin(tasks, eq(tasks.sourceActionItemId, actionItems.id))
         .where(
           and(eq(actionItems.meetingId, meetingId), eq(actionItems.workspaceId, workspaceId)),
         )

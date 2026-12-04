@@ -8,6 +8,7 @@ interface TaskRowProps {
   teamMembers?: TeamMember[];
   currentUserId?: string;
   currentRole?: TeamRole | null;
+  isHighlighted?: boolean;
   onEdit?: (task: Task) => void;
   onDelete?: (task: Task) => void;
   onStatusChange?: (task: Task, newStatus: TaskStatus) => void;
@@ -251,6 +252,7 @@ export function TaskRow({
   teamMembers,
   currentUserId,
   currentRole,
+  isHighlighted = false,
   onEdit,
   onDelete,
   onStatusChange,
@@ -280,7 +282,11 @@ export function TaskRow({
   return (
     <div
       className={`group px-4 py-3 sm:px-6 hover:bg-slate-50/70 transition-colors flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-4 ${
-        isCompleted ? 'bg-slate-50/30' : 'bg-white'
+        isHighlighted
+          ? 'bg-indigo-50/45 ring-1 ring-inset ring-indigo-300'
+          : isCompleted
+            ? 'bg-slate-50/30'
+            : 'bg-white'
       }`}
     >
       {/* Title & Checkbox */}

@@ -18,8 +18,11 @@ import {
   Calendar,
 } from 'lucide-react';
 import { meetingsApi } from '../../api/meetings.ts';
+import { tasksApi } from '../../api/tasks.ts';
 import { ApiClientError } from '../../api/client.ts';
-import type { Meeting, MeetingTranscript } from '../../types/meeting.ts';
+import { useAuth } from '../../context/AuthContext.tsx';
+import type { Meeting, MeetingActionItem, MeetingTranscript } from '../../types/meeting.ts';
+import type { TeamMember } from '../../types/workspace.ts';
 import { MeetingStatusBadge } from '../../components/meetings/MeetingStatusBadge.tsx';
 import { PipelineStepper } from '../../components/meetings/PipelineStepper.tsx';
 import { TranscriptViewer } from '../../components/meetings/TranscriptViewer.tsx';
@@ -54,6 +57,7 @@ const TABS: ReadonlyArray<{
 
 export default function MeetingDetailPage() {
   const { id } = useParams<{ id: string }>();
+  const { user, role, team } = useAuth();
   const location = useLocation();
   const justUploaded = Boolean(
     (location.state as { justUploaded?: boolean } | null)?.justUploaded,
@@ -62,6 +66,7 @@ export default function MeetingDetailPage() {
 
   const [meeting, setMeeting] = useState<Meeting | null>(null);
   const [transcript, setTranscript] = useState<MeetingTranscript | null>(null);
+  const [teamMembers, setTeamMembers] = useState<TeamMember[]>([]);
 
   const [isLoading, setIsLoading] = useState(true);
   const [isSlowRequest, setIsSlowRequest] = useState(false);
@@ -174,6 +179,22 @@ export default function MeetingDetailPage() {
   }, [loadMeeting]);
 
   useEffect(() => {
+    let active = true;
+    if (!team?.id) return;
+    tasksApi
+      .getTeamMembers()
+      .then((members) => {
+        if (active) setTeamMembers(members);
+      })
+      .catch(() => {
+        // Fallback: card still renders without member list
+      });
+    return () => {
+      active = false;
+    };
+  }, [team?.id]);
+
+  useEffect(() => {
     if (!meeting) return;
     if (meeting.status !== 'queued' && meeting.status !== 'processing') return;
 
@@ -255,6 +276,30 @@ export default function MeetingDetailPage() {
       setIsRetrying(false);
     }
   };
+
+  const handleActionItemUpdated = useCallback((updated: MeetingActionItem) => {
+    setMeeting((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        actionItems: (prev.actionItems ?? []).map((item) =>
+          item.id === updated.id ? updated : item,
+        ),
+      };
+    });
+  }, []);
+
+  const handleActionItemConverted = useCallback((actionItemId: string, taskId: string) => {
+    setMeeting((prev) => {
+      if (!prev) return prev;
+      return {
+        ...prev,
+        actionItems: (prev.actionItems ?? []).map((item) =>
+          item.id === actionItemId ? { ...item, convertedTaskId: taskId } : item,
+        ),
+      };
+    });
+  }, []);
 
   const selectTab = (key: DetailTabKey) => {
     userPickedTabRef.current = true;
@@ -465,7 +510,7 @@ export default function MeetingDetailPage() {
             role="tablist"
             aria-label="Meeting sections"
             onKeyDown={handleTabKeyDown}
-            className="flex items-center gap-1 overflow-x-auto border-b border-slate-200"
+            className="flex flex-wrap sm:flex-nowrap items-center gap-0.5 sm:gap-1 border-b border-slate-200"
           >
             {TABS.map((tab) => {
               const isSelected = activeTab === tab.key;
@@ -483,7 +528,7 @@ export default function MeetingDetailPage() {
                   aria-controls={`panel-${tab.key}`}
                   tabIndex={isSelected ? 0 : -1}
                   onClick={() => selectTab(tab.key)}
-                  className={`mp-tab flex-none inline-flex items-center gap-2 px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
+                  className={`mp-tab flex-none inline-flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-2.5 text-xs font-semibold whitespace-nowrap focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-indigo-500 ${
                     isSelected
                       ? 'text-slate-900'
                       : 'text-slate-500 hover:text-slate-800'
@@ -538,7 +583,14 @@ export default function MeetingDetailPage() {
               ) : activeTab === 'decisions' ? (
                 <DecisionsPanel decisions={meeting.decisions ?? []} />
               ) : (
-                <ActionItemsPanel actionItems={meeting.actionItems ?? []} />
+                <ActionItemsPanel
+                  actionItems={meeting.actionItems ?? []}
+                  teamMembers={teamMembers}
+                  currentUserId={user?.id}
+                  currentRole={role}
+                  onItemUpdated={handleActionItemUpdated}
+                  onItemConverted={handleActionItemConverted}
+                />
               )}
             </div>
           )}

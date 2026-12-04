@@ -1,4 +1,8 @@
-import type { JobStage, ProcessingStatus } from '../../types/meeting.ts';
+import type {
+  JobStage,
+  MeetingActionItem,
+  ProcessingStatus,
+} from '../../types/meeting.ts';
 
 export type MeetingTabKey = 'summary' | 'action_items' | 'decisions' | 'transcript';
 
@@ -104,5 +108,84 @@ export function getAnalysisUnavailableCopy(
     title: 'No AI analysis available yet',
     description:
       'Summary, decisions, and proposed action items appear here once analysis completes.',
+  };
+}
+
+export type ActionItemChipKey = 'pending' | 'approved' | 'rejected' | 'converted';
+
+export function getActionItemChipInfo(
+  status: MeetingActionItem['status'],
+  convertedTaskId?: string | null,
+): {
+  key: ActionItemChipKey;
+  label: 'Pending' | 'Approved' | 'Rejected' | 'Converted';
+  tone: 'amber' | 'emerald' | 'rose' | 'indigo';
+} {
+  if (convertedTaskId) {
+    return { key: 'converted', label: 'Converted', tone: 'indigo' };
+  }
+  if (status === 'approved') {
+    return { key: 'approved', label: 'Approved', tone: 'emerald' };
+  }
+  if (status === 'rejected') {
+    return { key: 'rejected', label: 'Rejected', tone: 'rose' };
+  }
+  return { key: 'pending', label: 'Pending', tone: 'amber' };
+}
+
+export function formatActionDueDateOrUnknown(dueDate: string | null): {
+  label: string;
+  isKnown: boolean;
+} {
+  const formatted = formatActionDueDate(dueDate);
+  if (!formatted) {
+    return { label: 'Unknown', isKnown: false };
+  }
+  return { label: formatted, isKnown: true };
+}
+
+export function formatTranscriptOwnerNotice(suggestedOwnerText: string | null): {
+  text: string;
+  isKnown: boolean;
+} {
+  const trimmed = (suggestedOwnerText ?? '').trim();
+  if (!trimmed) {
+    return {
+      text: 'Suggested owner (from transcript): Unknown',
+      isKnown: false,
+    };
+  }
+  return {
+    text: `Suggested owner (from transcript): ${trimmed} — not assigned`,
+    isKnown: true,
+  };
+}
+
+export function getActionItemSummaryCounts(items: ReadonlyArray<MeetingActionItem>): {
+  total: number;
+  pending: number;
+  approved: number;
+  rejected: number;
+  converted: number;
+} {
+  let pending = 0;
+  let approved = 0;
+  let rejected = 0;
+  let converted = 0;
+
+  for (const item of items) {
+    const chip = getActionItemChipInfo(item.status, item.convertedTaskId);
+    if (chip.key === 'converted') converted += 1;
+    else if (chip.key === 'approved') approved += 1;
+    else if (chip.key === 'rejected') rejected += 1;
+    else pending += 1;
+  }
+
+  return {
+    total: items.length,
+    pending,
+    approved,
+    rejected,
+    converted,
   };
 }
