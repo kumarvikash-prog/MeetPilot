@@ -40,6 +40,7 @@ const schema = z.object({
 
   MAX_UPLOAD_BYTES: z.coerce.number().int().positive().default(5_242_880),
   MAX_TRANSCRIPT_TOKENS: z.coerce.number().int().positive().default(100_000),
+  SIMILARITY_THRESHOLD: z.coerce.number().min(0).max(1).default(0.60),
 });
 
 const result = schema.safeParse(process.env);

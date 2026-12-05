@@ -14,7 +14,13 @@ from fastapi.responses import JSONResponse
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.types import ASGIApp, Receive, Scope, Send
 
-from app.embeddings import EmbeddingError, embed_transcript
+from app.answering import (
+    AnsweringError,
+    AnswerModelUnavailableError,
+    AnswerSchemaError,
+    answer_question,
+)
+from app.embeddings import EmbeddingError, embed_query, embed_transcript
 from app.error_logging import format_safe_error_meta
 from app.extraction import (
     ExtractionError,
@@ -25,6 +31,11 @@ from app.extraction import (
 from app.graph import run_analysis_graph
 from app.schemas import (
     AnalyzeRequest,
+    AnswerRequest,
+    AnswerResponse,
+    AnswerSource,
+    EmbedQueryRequest,
+    EmbedQueryResponse,
     EmbedRequest,
     EmbedResponse,
     ErrorDetail,
@@ -40,6 +51,8 @@ _rate_limit_timestamps: deque[float] = deque()
 
 AnalysisRunner = Callable[[str], VerifiedExtractionResult]
 EmbedRunner = Callable[[str], EmbedResponse]
+EmbedQueryRunner = Callable[[str], EmbedQueryResponse]
+AnswerRunner = Callable[[str, list[AnswerSource]], AnswerResponse]
 
 
 class _RateLimitExceededError(Exception):
@@ -92,6 +105,14 @@ def get_analysis_runner() -> AnalysisRunner:
 
 def get_embed_runner() -> EmbedRunner:
     return embed_transcript
+
+
+def get_embed_query_runner() -> EmbedQueryRunner:
+    return embed_query
+
+
+def get_answer_runner() -> AnswerRunner:
+    return answer_question
 
 
 app = FastAPI(
@@ -320,6 +341,113 @@ async def embed_meeting_transcript(
         "embed completed chunks=%d dimensions=%d duration_ms=%d",
         len(result.chunks),
         result.dimensions,
+        _elapsed_ms(),
+    )
+    return result
+
+
+@app.post(
+    "/embed-query",
+    response_model=EmbedQueryResponse,
+    dependencies=[Depends(check_ai_rate_limit)],
+)
+async def embed_search_query(
+    payload: EmbedQueryRequest,
+    runner: EmbedQueryRunner = Depends(get_embed_query_runner),
+):
+    """Embed a user's search question using RETRIEVAL_QUERY at 1536 dims (D16, D39)."""
+    timeout_seconds = float(os.environ.get("AI_EMBED_TIMEOUT_SECONDS", "170"))
+    started_at = time.monotonic()
+
+    def _elapsed_ms() -> int:
+        return int((time.monotonic() - started_at) * 1000)
+
+    try:
+        result = await asyncio.wait_for(
+            anyio.to_thread.run_sync(runner, payload.question),
+            timeout=timeout_seconds,
+        )
+    except EmbeddingError as exc:
+        logger.warning(
+            "embed_query failed code=EMBEDDING_FAILED duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
+        return _error_response(502, "EMBEDDING_FAILED", str(exc))
+    except TimeoutError:
+        logger.warning("embed_query failed code=AI_TIMEOUT duration_ms=%d", _elapsed_ms())
+        return _error_response(504, "AI_TIMEOUT", "Query embedding timed out. Try again later.")
+    except Exception as exc:
+        logger.error(
+            "embed_query failed code=INTERNAL_ERROR duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
+        return _error_response(
+            500, "INTERNAL_ERROR", "Query embedding failed due to an internal error."
+        )
+
+    logger.info(
+        "embed_query completed dimensions=%d duration_ms=%d",
+        result.dimensions,
+        _elapsed_ms(),
+    )
+    return result
+
+
+@app.post(
+    "/answer",
+    response_model=AnswerResponse,
+    dependencies=[Depends(check_ai_rate_limit)],
+)
+async def answer_meeting_question(
+    payload: AnswerRequest,
+    runner: AnswerRunner = Depends(get_answer_runner),
+):
+    """Answer a question strictly from provided sources with validated citations (D18)."""
+    timeout_seconds = float(os.environ.get("AI_ANSWER_TIMEOUT_SECONDS", "110"))
+    started_at = time.monotonic()
+
+    def _elapsed_ms() -> int:
+        return int((time.monotonic() - started_at) * 1000)
+
+    try:
+        result = await asyncio.wait_for(
+            anyio.to_thread.run_sync(runner, payload.question, payload.sources),
+            timeout=timeout_seconds,
+        )
+    except AnswerSchemaError as exc:
+        logger.warning(
+            "answer failed code=ANSWER_SCHEMA_FAILED duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
+        return _error_response(502, "ANSWER_SCHEMA_FAILED", str(exc))
+    except (AnswerModelUnavailableError, AnsweringError) as exc:
+        logger.warning(
+            "answer failed code=AI_MODEL_ERROR duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
+        return _error_response(502, "AI_MODEL_ERROR", str(exc))
+    except TimeoutError:
+        logger.warning("answer failed code=AI_TIMEOUT duration_ms=%d", _elapsed_ms())
+        return _error_response(504, "AI_TIMEOUT", "Answer generation timed out. Try again later.")
+    except Exception as exc:
+        logger.error(
+            "answer failed code=INTERNAL_ERROR duration_ms=%d %s",
+            _elapsed_ms(),
+            format_safe_error_meta(exc),
+        )
+        return _error_response(
+            500, "INTERNAL_ERROR", "Answer generation failed due to an internal error."
+        )
+
+    logger.info(
+        "answer completed answerable=%s sources=%d citations=%d duration_ms=%d",
+        result.answerable,
+        len(payload.sources),
+        len(result.citations),
         _elapsed_ms(),
     )
     return result

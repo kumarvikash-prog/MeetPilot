@@ -13,6 +13,7 @@ import { invitationRouter } from './routes/invitation.routes.js';
 import { taskRouter } from './routes/task.routes.js';
 import { meetingRouter } from './routes/meeting.routes.js';
 import { actionItemRouter } from './routes/action-item.routes.js';
+import { askRouter } from './routes/ask.routes.js';
 import { overviewRouter } from './routes/overview.routes.js';
 import { AiHealthService } from './services/ai-health.service.js';
 import { jobWorker } from './services/worker.service.js';
@@ -93,6 +94,9 @@ app.use('/api/v1/meetings', meetingRouter);
 
 // Action item review routes (Step 6.1)
 app.use('/api/v1/action-items', actionItemRouter);
+
+// Ask Meetings routes (Step 7.2)
+app.use('/api/v1/ask', askRouter);
 
 // Overview routes
 app.use('/api/v1/overview', overviewRouter);

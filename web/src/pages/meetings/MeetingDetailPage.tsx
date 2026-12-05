@@ -16,6 +16,7 @@ import {
   AlertCircle,
   RotateCw,
   Calendar,
+  MessageSquareText,
 } from 'lucide-react';
 import { meetingsApi } from '../../api/meetings.ts';
 import { tasksApi } from '../../api/tasks.ts';
@@ -37,6 +38,7 @@ import {
   getDefaultMeetingTab,
   type MeetingTabKey,
 } from '../../components/meetings/analysisHelpers.ts';
+import { buildAskAboutMeetingUrl } from '../../components/ask/askHelpers.ts';
 import {
   formatLongDate,
   formatShortDate,
@@ -494,6 +496,15 @@ export default function MeetingDetailPage() {
                 </span>
                 <span className="text-slate-600">{uploaderName}</span>
               </span>
+              {meeting.status === 'completed' && (
+                <Link
+                  to={buildAskAboutMeetingUrl(meeting.id, meeting.title)}
+                  className="mp-btn-press inline-flex min-h-[36px] sm:min-h-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50/70 px-2.5 py-1 text-xs font-medium text-indigo-700 hover:bg-indigo-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                >
+                  <MessageSquareText aria-hidden="true" className="w-3.5 h-3.5" />
+                  <span>Ask about this meeting</span>
+                </Link>
+              )}
             </div>
           </div>
 
