@@ -1,5 +1,7 @@
 import '../styles/landing.css';
 import { FeaturesBento } from '../features/landing/sections/FeaturesBento';
+import { FinalCta } from '../features/landing/sections/FinalCta';
+import { Footer } from '../features/landing/sections/Footer';
 import { Hero } from '../features/landing/sections/Hero';
 import { HowItWorks } from '../features/landing/sections/HowItWorks';
 import { Impact } from '../features/landing/sections/Impact';
@@ -18,9 +20,9 @@ export default function LandingPage() {
         <FeaturesBento />
         <Impact />
         <Trust />
-        <section id="start" className="min-h-[200px]" />
+        <FinalCta />
       </main>
-      <footer />
+      <Footer />
     </div>
   );
 }
