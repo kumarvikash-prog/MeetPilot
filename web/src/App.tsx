@@ -10,7 +10,6 @@ import MeetingsPage from './pages/meetings/MeetingsPage';
 import MeetingDetailPage from './pages/meetings/MeetingDetailPage';
 import TasksPage from './pages/tasks/TasksPage';
 import AskPage from './pages/ask/AskPage';
-import AskHistoryPage from './pages/ask/AskHistoryPage';
 import TeamPage from './pages/team/TeamPage';
 import { Loader2 } from 'lucide-react';
 import { BrandLogo } from './components/layout/BrandLogo';
@@ -107,9 +106,11 @@ export default function App() {
             <Route path="/meetings" element={<MeetingsPage />} />
             <Route path="/meetings/:id" element={<MeetingDetailPage />} />
             <Route path="/tasks" element={<TasksPage />} />
-            <Route path="/ask" element={<AskPage />} />
-            <Route path="/ask/history" element={<AskHistoryPage />} />
-            <Route path="/ask/history/:id" element={<AskHistoryPage />} />
+            <Route element={<AskPage />}>
+              <Route path="/ask" element={null} />
+              <Route path="/ask/history" element={null} />
+              <Route path="/ask/history/:id" element={null} />
+            </Route>
             <Route path="/team" element={<TeamPage />} />
             <Route path="/workspace" element={<Navigate to="/team" replace />} />
             <Route path="/" element={<Navigate to="/overview" replace />} />

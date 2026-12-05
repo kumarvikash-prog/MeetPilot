@@ -29,6 +29,8 @@ interface SelectDropdownProps<T extends string> {
   placeholder?: string;
   align?: 'left' | 'right';
   describedById?: string;
+  size?: 'default' | 'compact';
+  triggerClassName?: string;
 }
 
 export function SelectDropdown<T extends string>({
@@ -41,6 +43,8 @@ export function SelectDropdown<T extends string>({
   placeholder = 'Select an option',
   align = 'left',
   describedById,
+  size = 'default',
+  triggerClassName,
 }: SelectDropdownProps<T>) {
   const [isOpen, setIsOpen] = useState(false);
   const [activeIndex, setActiveIndex] = useState<number>(-1);
@@ -69,7 +73,7 @@ export function SelectDropdown<T extends string>({
     const spaceBelow = window.innerHeight - rect.bottom - gap;
     const spaceAbove = rect.top - gap;
     const openUpward = spaceBelow < estimatedMenuHeight && spaceAbove > spaceBelow;
-    const width = Math.max(rect.width, 200);
+    const width = Math.min(Math.max(rect.width, 220), Math.max(220, window.innerWidth - 16));
     const maxLeft = Math.max(8, window.innerWidth - width - 8);
     const rawLeft = align === 'right' ? rect.right - width : rect.left;
     const left = Math.min(Math.max(8, rawLeft), maxLeft);
@@ -218,7 +222,12 @@ export function SelectDropdown<T extends string>({
         aria-describedby={describedById}
         onClick={() => setIsOpen((prev) => !prev)}
         onKeyDown={handleTriggerKeyDown}
-        className="flex w-full min-h-[44px] sm:min-h-[38px] items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-left text-base sm:text-sm text-slate-900 transition-colors duration-150 hover:border-slate-400 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20"
+        className={
+          triggerClassName ??
+          (size === 'compact'
+            ? 'flex w-full min-h-[36px] sm:min-h-[30px] items-center justify-between gap-1.5 rounded-lg border border-slate-200 bg-slate-50/80 px-2.5 py-1 text-left text-xs font-medium text-slate-700 transition-colors duration-150 hover:border-slate-300 hover:bg-slate-100/80 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20'
+            : 'flex w-full min-h-[44px] sm:min-h-[38px] items-center justify-between gap-2 rounded-lg border border-slate-300 bg-white px-2.5 py-2 text-left text-base sm:text-sm text-slate-900 transition-colors duration-150 hover:border-slate-400 disabled:cursor-not-allowed disabled:opacity-60 focus-visible:border-indigo-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/20')
+        }
       >
         <span className="flex min-w-0 flex-1 items-center gap-2 truncate">
           {selectedOption?.leading && (

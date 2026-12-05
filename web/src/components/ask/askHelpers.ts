@@ -1,4 +1,5 @@
 import type { AskHistorySummary } from '../../types/ask.ts';
+import type { Meeting } from '../../types/meeting.ts';
 
 export interface HistoryPaginationInfo {
   currentPage: number;
@@ -113,4 +114,40 @@ export function getQuestionLengthInfo(question: string): QuestionLengthInfo {
     isOverLimit: trimmedLength > ASK_QUESTION_MAX_LENGTH,
     canSubmit: trimmedLength >= 1 && trimmedLength <= ASK_QUESTION_MAX_LENGTH,
   };
+}
+
+export function getCompletedMeetingsForScope(
+  meetings: ReadonlyArray<Meeting>,
+): Meeting[] {
+  return meetings.filter((m) => (m.status ?? m.processingStatus) === 'completed');
+}
+
+export function buildAskStarterPrompts(meetingTitle: string | null): string[] {
+  if (meetingTitle) {
+    return [
+      `What final decisions were agreed in ${meetingTitle}?`,
+      `Who owns the action items and deadlines from ${meetingTitle}?`,
+      `Were any blockers or open risks raised in ${meetingTitle}?`,
+    ];
+  }
+
+  return [
+    'What key decisions were finalized in our recent meetings?',
+    'Who owns the upcoming deadlines or action items?',
+    'What blockers or open risks came up across our meetings?',
+  ];
+}
+
+export function getThinkingStageLabel(elapsedSeconds: number): string {
+  if (elapsedSeconds < 2) {
+    return 'Searching indexed passages in completed meetings…';
+  }
+  return 'Synthesizing grounded answer and verifying citations…';
+}
+
+const LONG_EXCERPT_THRESHOLD = 160;
+
+export function isLongCitationExcerpt(excerpt: string): boolean {
+  const normalized = excerpt.trim();
+  return normalized.length > LONG_EXCERPT_THRESHOLD || normalized.includes('\n');
 }
