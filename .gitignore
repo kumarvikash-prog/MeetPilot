@@ -67,3 +67,5 @@ tests/
 __tests__/
 **/__tests__/
 api/tests/
+
+landing/

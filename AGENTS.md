@@ -4,6 +4,8 @@ MeetPilot is a personal portfolio app: upload a meeting transcript, get an AI su
 proposed action items, approve them into tasks, and ask cited questions. Read `docs/PLAN.md` for the
 full plan; the step you are working on is in its "Build order". Work on one numbered subphase at a time. Keep it simple: do not overengineer.
 
+When working on the landing page, first read `.agents/rules/meetpilot-landing.md` and `docs/landing/MeetPilot_Landing_Page_Implementation_Plan.md`.
+
 ## Layout and commands
 - `web/` React + Vite + TS + Tailwind · `api/` Express + TS (Drizzle schema in `api/src/db`) · `ai/` FastAPI + LangChain/LangGraph
 - JS install: `pnpm install` · Dev: `pnpm dev` · Typecheck: `pnpm typecheck` · Lint: `pnpm lint` · Tests: `pnpm test`
