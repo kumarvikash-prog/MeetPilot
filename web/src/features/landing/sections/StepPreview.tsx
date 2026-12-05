@@ -3,6 +3,7 @@ import { CitationPill } from '../components/CitationPill';
 import { StatusChip } from '../components/StatusChip';
 import { HOW, PEOPLE } from '../content';
 import { Upload } from '../icons';
+import { d, mark, sd } from '../motion/delay';
 
 type StepNumber = 1 | 2 | 3 | 4;
 
@@ -40,7 +41,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
             <span className="text-muted shrink-0">64 lines</span>
           </div>
           <div className="mt-2.5 h-2 rounded-full bg-violet-soft overflow-hidden">
-            <div className="w-full h-full rounded-full bg-violet" />
+            <div className="mp-fillbar w-full h-full rounded-full bg-violet" />
           </div>
         </div>
 
@@ -73,13 +74,19 @@ export function StepPreview({ step, approved, onApprove }: Props) {
               Design is done. Copy is the only thing blocking it.
             </span>
           </div>
-          <div className="flex gap-3 px-3.5 py-[11px] bg-lime">
+          <div
+            className="mp-mark mp-mark-now flex gap-3 px-3.5 py-[11px] bg-white"
+            style={mark('#D4F47A', 250)}
+          >
             <span className="font-mono text-[11px] text-lime-ink pt-0.5 shrink-0">L14</span>
             <span className="text-sm leading-[1.5] text-ink">
               Then let’s lock it: the pricing page ships Friday the 18th.
             </span>
           </div>
-          <div className="flex gap-3 px-3.5 py-[11px] bg-lavender">
+          <div
+            className="mp-mark mp-mark-now flex gap-3 px-3.5 py-[11px] bg-white"
+            style={mark('#DDD7FB', 450)}
+          >
             <span className="font-mono text-[11px] text-lavender-ink pt-0.5 shrink-0">L15</span>
             <span className="text-sm leading-[1.5] text-ink">
               I can write the copy by Tuesday if someone reviews it.
@@ -87,7 +94,10 @@ export function StepPreview({ step, approved, onApprove }: Props) {
           </div>
         </div>
 
-        <div className="mt-3.5 flex flex-wrap gap-2 text-[13px] font-semibold">
+        <div
+          className="mp-now-stagger mt-3.5 flex flex-wrap gap-2 text-[13px] font-semibold"
+          style={sd(600, 80)}
+        >
           <span className="rounded-full bg-ink text-white px-3 py-2 leading-none">
             2 decisions
           </span>
@@ -132,7 +142,10 @@ export function StepPreview({ step, approved, onApprove }: Props) {
               </span>
               <span className="block text-xs text-muted mt-0.5">Arjun · Wed 16 Dec · L16</span>
             </span>
-            <StatusChip status={approved ? 'approved' : 'proposed'} />
+            <StatusChip
+              status={approved ? 'approved' : 'proposed'}
+              className={approved ? 'mp-now-pop' : ''}
+            />
           </div>
 
           {!approved ? (
@@ -154,7 +167,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
           ) : (
             <p
               role="status"
-              className="mt-3 min-[390px]:ml-12 text-[13px] font-semibold text-violet-ink"
+              className="mp-now-rise mt-3 min-[390px]:ml-12 text-[13px] font-semibold text-violet-ink"
             >
               {HOW.approvedNote}
             </p>
@@ -179,10 +192,13 @@ export function StepPreview({ step, approved, onApprove }: Props) {
         When did we decide to push the onboarding emails?
       </div>
 
-      <div className="mt-2.5 max-w-[94%] bg-white px-4 py-3.5 rounded-[20px_20px_20px_6px] text-sm leading-[1.6] text-ink">
+      <div
+        className="mp-now-rise mt-2.5 max-w-[94%] bg-white px-4 py-3.5 rounded-[20px_20px_20px_6px] text-sm leading-[1.6] text-ink"
+        style={d(350)}
+      >
         In the <strong className="font-semibold">Launch sync on 11 Dec</strong>, Priya moved the
         onboarding emails to January so the team could finish the pricing page first.
-        <div className="mt-2.5 flex flex-wrap gap-1.5">
+        <div className="mp-now-stagger mt-2.5 flex flex-wrap gap-1.5" style={sd(700, 80)}>
           <CitationPill tone="lime">Launch sync · L17</CitationPill>
           <CitationPill tone="violet">Weekly planning · L52</CitationPill>
         </div>
@@ -190,4 +206,3 @@ export function StepPreview({ step, approved, onApprove }: Props) {
     </div>
   );
 }
-

@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import type { Person } from '../content';
 
 export type AvatarSize = 20 | 22 | 24 | 26 | 28 | 30 | 34 | 36;
@@ -43,6 +44,7 @@ type AvatarStackProps = {
   size?: AvatarSize;
   overlapClassName?: string;
   className?: string;
+  style?: CSSProperties;
 };
 
 export function AvatarStack({
@@ -50,9 +52,10 @@ export function AvatarStack({
   size = 30,
   overlapClassName = '-ml-[9px]',
   className = '',
+  style,
 }: AvatarStackProps) {
   return (
-    <span className={`inline-flex items-center ${className}`.trim()}>
+    <span className={`inline-flex items-center ${className}`.trim()} style={style}>
       {people.map((person, index) => (
         <Avatar
           key={person.initials}

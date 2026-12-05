@@ -2,10 +2,15 @@ import { Avatar } from '../components/Avatar';
 import { SectionHeader } from '../components/SectionHeader';
 import { SerifEm } from '../components/SerifEm';
 import { PEOPLE, PROBLEM } from '../content';
+import { Scene } from '../motion/Scene';
+import { d, sd, strike } from '../motion/delay';
 
 export function Problem() {
   return (
-    <section aria-labelledby="problem-h" className="max-w-[1200px] mx-auto px-6 pt-[72px] text-center">
+    <Scene
+      aria-labelledby="problem-h"
+      className="max-w-[1200px] mx-auto px-6 pt-[72px] text-center"
+    >
       <SectionHeader
         align="center"
         headingId="problem-h"
@@ -20,17 +25,23 @@ export function Problem() {
         leadClassName="max-w-[620px]"
       />
 
-      <div className="mt-14 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(290px,1fr))] text-left">
+      <div
+        className="mp-stagger mt-14 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(290px,1fr))] text-left"
+        style={sd(200, 120)}
+      >
         {/* Card 1: conflicting notes */}
-        <article className="rounded-[28px] bg-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 shadow-tile min-w-0">
+        <article className="mp-lift rounded-[28px] bg-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 shadow-tile min-w-0">
           <div className="flex flex-col gap-2.5 items-start">
             <span className="inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm max-w-full">
               <Avatar person={PEOPLE.priya} size={26} />
-              <span className="line-through decoration-[#A1A1AC]">
+              <span className="mp-strike" style={strike('#A1A1AC', 900)}>
                 “We agreed on the 18th, right?”
               </span>
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm ml-8 max-w-[calc(100%-2rem)]">
+            <span
+              className="mp-slide-r inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm ml-8 max-w-[calc(100%-2rem)]"
+              style={d(1150)}
+            >
               <Avatar person={PEOPLE.daniel} size={26} />
               <span>“I thought it was the 22nd.”</span>
             </span>
@@ -45,13 +56,19 @@ export function Problem() {
         </article>
 
         {/* Card 2: action item with no owner */}
-        <article className="mp-night-glow rounded-[28px] text-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 min-w-0">
+        <article className="mp-lift mp-night-glow rounded-[28px] text-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 min-w-0">
           <div className="flex flex-col gap-2.5 items-start">
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/[.16] text-[#E6E6EE] py-[5px] pl-[5px] pr-3.5 text-sm ml-10 max-w-[calc(100%-2.5rem)]">
+            <span
+              className="mp-slide inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/[.16] text-[#E6E6EE] py-[5px] pl-[5px] pr-3.5 text-sm ml-10 max-w-[calc(100%-2.5rem)]"
+              style={d(700)}
+            >
               <Avatar person={PEOPLE.arjun} size={26} className="border border-white/20" />
               <span>“Someone should look into that.”</span>
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/[.16] text-night-text px-3.5 py-1.5 text-sm">
+            <span
+              className="mp-pop inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/[.16] text-night-text px-3.5 py-1.5 text-sm"
+              style={d(1050)}
+            >
               Owner: <strong className="text-white font-semibold">nobody</strong>
             </span>
           </div>
@@ -65,13 +82,19 @@ export function Problem() {
         </article>
 
         {/* Card 3: settled questions re-argued */}
-        <article className="rounded-[28px] bg-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 shadow-tile min-w-0">
+        <article className="mp-lift rounded-[28px] bg-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 shadow-tile min-w-0">
           <div className="flex flex-col gap-2.5 items-start">
-            <span className="inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm max-w-full">
+            <span
+              className="mp-slide inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm max-w-full"
+              style={d(800)}
+            >
               <Avatar person={{ ...PEOPLE.mei, tone: 'ink' }} size={26} />
               <span>“Didn’t we already decide this?”</span>
             </span>
-            <span className="inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 px-3.5 py-1.5 text-sm ml-6 max-w-[calc(100%-1.5rem)]">
+            <span
+              className="mp-slide-r inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 px-3.5 py-1.5 text-sm ml-6 max-w-[calc(100%-1.5rem)]"
+              style={d(1150)}
+            >
               2 weeks later · same debate
             </span>
           </div>
@@ -84,6 +107,6 @@ export function Problem() {
           </div>
         </article>
       </div>
-    </section>
+    </Scene>
   );
 }

@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { d, sd } from '../motion/delay';
 import { Tag, type TagTone } from './Tag';
 
 type TagItem = {
@@ -29,7 +30,7 @@ export function SectionHeader({
     return (
       <div className="text-center">
         {tags && tags.length > 0 && (
-          <div className="flex justify-center gap-2 flex-wrap mb-[22px]">
+          <div className="mp-rv flex justify-center gap-2 flex-wrap mb-[22px]">
             {tags.map((tag) => (
               <Tag key={tag.label} tone={tag.tone}>
                 {tag.label}
@@ -39,12 +40,13 @@ export function SectionHeader({
         )}
         <h2
           id={headingId}
-          className={`mx-auto text-[clamp(36px,5vw,66px)] leading-[1.02] font-medium tracking-[-0.045em] text-ink ${titleClassName}`.trim()}
+          className={`mp-rv mx-auto text-[clamp(36px,5vw,66px)] leading-[1.02] font-medium tracking-[-0.045em] text-ink ${titleClassName}`.trim()}
         >
           {title}
         </h2>
         <p
-          className={`mt-[22px] mx-auto text-[19px] leading-[1.6] text-ink-2 ${leadClassName}`.trim()}
+          className={`mp-rv mt-[22px] mx-auto text-[19px] leading-[1.6] text-ink-2 ${leadClassName}`.trim()}
+          style={d(100)}
         >
           {lead}
         </p>
@@ -52,10 +54,12 @@ export function SectionHeader({
     );
   }
 
+  const hasTags = !!tags && tags.length > 0;
+
   return (
     <div>
-      {tags && tags.length > 0 && (
-        <div className="flex gap-2 flex-wrap mb-[22px]">
+      {hasTags && (
+        <div className="mp-rv flex gap-2 flex-wrap mb-[22px]">
           {tags.map((tag) => (
             <Tag key={tag.label} tone={tag.tone}>
               {tag.label}
@@ -63,18 +67,17 @@ export function SectionHeader({
           ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-x-16 gap-y-6 justify-between items-end">
+      <div
+        className="mp-stagger flex flex-wrap gap-x-16 gap-y-6 justify-between items-end"
+        style={sd(hasTags ? 100 : 0, 120)}
+      >
         <h2
           id={headingId}
           className={`text-[clamp(36px,5vw,64px)] leading-[1.02] font-medium tracking-[-0.045em] text-ink ${titleClassName}`.trim()}
         >
           {title}
         </h2>
-        <p
-          className={`text-[17px] leading-[1.65] text-ink-2 ${leadClassName}`.trim()}
-        >
-          {lead}
-        </p>
+        <p className={`text-[17px] leading-[1.65] text-ink-2 ${leadClassName}`.trim()}>{lead}</p>
       </div>
     </div>
   );

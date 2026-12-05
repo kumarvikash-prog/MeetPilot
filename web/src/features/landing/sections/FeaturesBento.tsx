@@ -6,10 +6,12 @@ import { SerifEm } from '../components/SerifEm';
 import { StatusChip } from '../components/StatusChip';
 import { FEATURES, HERO, PEOPLE, ROUTES } from '../content';
 import { Check } from '../icons';
+import { Scene } from '../motion/Scene';
+import { d, sd, strike } from '../motion/delay';
 
 export function FeaturesBento() {
   return (
-    <section
+    <Scene
       id="features"
       aria-labelledby="features-h"
       className="scroll-mt-24 max-w-[1200px] mx-auto px-6 pt-[140px]"
@@ -28,9 +30,9 @@ export function FeaturesBento() {
         leadClassName="max-w-[620px]"
       />
 
-      <div className="mt-14 grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="mp-stagger mt-14 grid grid-cols-1 lg:grid-cols-3 gap-4" style={sd(200, 110)}>
         {/* A: Review (white) */}
-        <article className="min-w-0 rounded-[30px] bg-white p-[30px] flex flex-col gap-6 shadow-tile">
+        <article className="mp-lift min-w-0 rounded-[30px] bg-white p-[30px] flex flex-col gap-6 shadow-tile">
           <div>
             <h3 className="text-[28px] font-medium leading-[1.12] tracking-[-0.035em] text-ink">
               {FEATURES.review.title}
@@ -38,13 +40,16 @@ export function FeaturesBento() {
             <p className="mt-2.5 text-base leading-[1.6] text-ink-2">{FEATURES.review.body}</p>
           </div>
 
-          <div className="mt-auto rounded-[20px] bg-surface-2 p-2.5 flex flex-col gap-2">
+          <div
+            className="mp-stagger-slide mt-auto rounded-[20px] bg-surface-2 p-2.5 flex flex-col gap-2"
+            style={sd(550, 120)}
+          >
             <div className="rounded-[14px] bg-white px-3.5 py-3 flex items-center gap-2.5 min-w-0">
               <span
                 className="w-[22px] h-[22px] rounded-[7px] bg-violet inline-flex items-center justify-center shrink-0 text-white"
                 aria-hidden="true"
               >
-                <Check size={13} strokeWidth={3.2} />
+                <Check size={13} strokeWidth={3.2} className="mp-draw" style={d(900)} />
               </span>
               <span className="flex-1 min-w-0 text-sm font-semibold text-ink truncate">
                 Write the pricing copy
@@ -68,8 +73,10 @@ export function FeaturesBento() {
                 className="w-[22px] h-[22px] rounded-[7px] bg-ground shrink-0"
                 aria-hidden="true"
               />
-              <span className="flex-1 min-w-0 text-sm font-semibold text-muted line-through truncate">
-                Annual-plan discount
+              <span className="flex-1 min-w-0 text-sm font-semibold text-muted truncate">
+                <span className="mp-strike" style={strike(undefined, 1150)}>
+                  Annual-plan discount
+                </span>
               </span>
               <StatusChip status="dismissed" />
             </div>
@@ -77,7 +84,7 @@ export function FeaturesBento() {
         </article>
 
         {/* B: Ask (night) */}
-        <article className="min-w-0 rounded-[30px] bg-night text-white p-[30px] flex flex-col gap-5 overflow-hidden">
+        <article className="mp-lift mp-ask min-w-0 rounded-[30px] bg-night text-white p-[30px] flex flex-col gap-5 overflow-hidden">
           <div>
             <h3 className="text-[28px] font-medium leading-[1.12] tracking-[-0.035em] text-white">
               {FEATURES.ask.title}
@@ -87,31 +94,52 @@ export function FeaturesBento() {
 
           <div aria-hidden="true" className="relative h-[230px] mt-auto">
             <div
-              className="mp-orbit w-[260px] h-[260px]"
+              className="mp-orbit mp-glow w-[260px] h-[260px]"
               style={{
                 background:
                   'radial-gradient(circle, rgb(91 63 217 / 0.7) 0%, rgb(91 63 217 / 0.15) 50%, transparent 70%)',
               }}
             />
-            <div className="mp-orbit w-[230px] h-[230px] border border-white/[.14]" />
-            <div className="mp-orbit w-[160px] h-[160px] border border-white/[.14]" />
-            <div className="mp-orbit w-[230px] h-[90px] border border-white/[.12]" />
-            <div className="mp-orbit w-[90px] h-[230px] border border-white/[.12]" />
+            <div
+              className="mp-orbit mp-ring w-[230px] h-[230px] border border-white/[.14]"
+              style={d(300)}
+            />
+            <div
+              className="mp-orbit mp-ring w-[160px] h-[160px] border border-white/[.14]"
+              style={d(400)}
+            />
+            <div
+              className="mp-orbit mp-ring mp-spin w-[230px] h-[90px] border border-white/[.12]"
+              style={d(500)}
+            />
+            <div
+              className="mp-orbit mp-ring mp-spin mp-spin-rev w-[90px] h-[230px] border border-white/[.12]"
+              style={d(600)}
+            />
 
-            <span className="absolute left-0 top-3.5 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-[13px] py-[7px] text-[13px] leading-none text-white">
+            <span
+              className="mp-pop absolute left-0 top-3.5 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-[13px] py-[7px] text-[13px] leading-none text-white"
+              style={d(800)}
+            >
               When does pricing ship?
             </span>
-            <span className="absolute right-0 top-24 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-3 py-1.5 font-mono text-xs leading-none text-lime">
+            <span
+              className="mp-pop absolute right-0 top-24 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-3 py-1.5 font-mono text-xs leading-none text-lime"
+              style={d(1000)}
+            >
               Launch sync · L14
             </span>
-            <span className="absolute left-[8%] bottom-1.5 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-3 py-1.5 font-mono text-xs leading-none text-lavender">
+            <span
+              className="mp-pop absolute left-[8%] bottom-1.5 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-3 py-1.5 font-mono text-xs leading-none text-lavender"
+              style={d(1200)}
+            >
               Planning · L52
             </span>
           </div>
         </article>
 
         {/* C: Honest progress (violet, tall) */}
-        <article className="min-w-0 lg:row-span-2 rounded-[30px] bg-violet text-white p-[30px] flex flex-col gap-[26px] relative overflow-hidden">
+        <article className="mp-lift min-w-0 lg:row-span-2 rounded-[30px] bg-violet text-white p-[30px] flex flex-col gap-[26px] relative overflow-hidden">
           <span className="self-start rounded-full bg-white/[.16] border border-white/30 px-3.5 py-2 text-xs font-bold uppercase tracking-[0.04em] leading-none">
             {FEATURES.progress.tag}
           </span>
@@ -126,34 +154,54 @@ export function FeaturesBento() {
           </div>
 
           <ol className="list-none m-0 p-0 flex flex-col">
-            {FEATURES.progress.steps.map((label) => (
-              <li key={label} className="flex gap-3.5 items-start">
-                <span className="flex flex-col items-center shrink-0">
-                  <span
-                    className="w-[30px] h-[30px] rounded-full bg-white inline-flex items-center justify-center text-violet-ink"
-                    aria-hidden="true"
-                  >
-                    <Check size={14} strokeWidth={3} />
+            {FEATURES.progress.steps.map((label, index) => {
+              const stepDelay = 650 + index * 300;
+              return (
+                <li key={label} className="flex gap-3.5 items-start">
+                  <span className="flex flex-col items-center shrink-0">
+                    <span
+                      className="mp-pop w-[30px] h-[30px] rounded-full bg-white inline-flex items-center justify-center text-violet-ink"
+                      style={d(stepDelay)}
+                      aria-hidden="true"
+                    >
+                      <Check size={14} strokeWidth={3} />
+                    </span>
+                    <span
+                      className="mp-grow w-0.5 h-[26px] bg-white/40"
+                      style={d(stepDelay + 150)}
+                      aria-hidden="true"
+                    />
                   </span>
-                  <span className="w-0.5 h-[26px] bg-white/40" aria-hidden="true" />
-                </span>
-                <span className="pt-1 text-base font-medium text-white">{label}</span>
-              </li>
-            ))}
+                  <span
+                    className="mp-rv pt-1 text-base font-medium text-white"
+                    style={d(stepDelay + 50)}
+                  >
+                    {label}
+                  </span>
+                </li>
+              );
+            })}
             <li className="flex gap-3.5 items-center">
               <span
-                className="w-[30px] h-[30px] rounded-full bg-lime inline-flex items-center justify-center shrink-0"
+                className="mp-pop w-[30px] h-[30px] rounded-full bg-lime inline-flex items-center justify-center shrink-0"
+                style={d(1550)}
                 aria-hidden="true"
               >
-                <span className="w-2.5 h-2.5 rounded-full bg-ink" />
+                <span className="mp-pulse w-2.5 h-2.5 rounded-full bg-ink" style={d(1900)} />
               </span>
-              <span className="rounded-full bg-ink px-4 py-2 text-sm font-bold leading-none text-white">
+              <span
+                className="mp-pop rounded-full bg-ink px-4 py-2 text-sm font-bold leading-none text-white"
+                style={d(1700)}
+              >
                 Ready
               </span>
             </li>
           </ol>
 
-          <div className="mt-auto rounded-[20px] bg-white/[.12] border border-white/[.28] p-4">
+          <div
+            className="mp-rv mt-auto rounded-[20px] bg-white/[.12] border border-white/[.28] p-4"
+            style={d(2050)}
+          >
             <p className="text-[13px] font-bold text-white">{FEATURES.progress.failTitle}</p>
             <p className="mt-1.5 text-[13px] leading-[1.55] text-violet-mist">
               {FEATURES.progress.failBody}
@@ -165,7 +213,7 @@ export function FeaturesBento() {
         </article>
 
         {/* D: Tasks (mesh-warm, wide) */}
-        <article className="min-w-0 lg:col-span-2 mp-mesh-warm rounded-[30px] p-[34px] flex flex-wrap items-center gap-8 overflow-hidden">
+        <article className="mp-lift mp-tasks min-w-0 lg:col-span-2 mp-mesh-warm rounded-[30px] p-[34px] flex flex-wrap items-center gap-8 overflow-hidden">
           <div className="flex-[1_1_280px] min-w-0">
             <h3 className="text-[clamp(28px,3vw,38px)] font-medium leading-[1.08] tracking-[-0.04em] text-ink">
               {FEATURES.tasks.titleStart}
@@ -185,7 +233,10 @@ export function FeaturesBento() {
           </div>
 
           <div aria-hidden="true" className="flex-[1.2_1_320px] min-w-0 flex flex-col gap-2.5">
-            <div className="rounded-[20px] bg-white/70 backdrop-blur-[12px] border border-white/90 px-[18px] py-4">
+            <div
+              className="mp-rv rounded-[20px] bg-white/70 backdrop-blur-[12px] border border-white/90 px-[18px] py-4"
+              style={d(650)}
+            >
               <div className="flex justify-between items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted">
                   In the meeting
@@ -201,16 +252,22 @@ export function FeaturesBento() {
             </div>
 
             <div className="flex items-center gap-2.5 pl-[22px]">
-              <span className="w-0.5 h-[18px] bg-ink/25" />
-              <span className="inline-flex items-center gap-2 rounded-full bg-ink text-white py-[7px] pl-2 pr-3.5 text-[13px] font-semibold leading-none">
+              <span className="mp-grow w-0.5 h-[18px] bg-ink/25" style={d(950)} />
+              <span
+                className="mp-pop inline-flex items-center gap-2 rounded-full bg-ink text-white py-[7px] pl-2 pr-3.5 text-[13px] font-semibold leading-none"
+                style={d(1100)}
+              >
                 <span className="w-5 h-5 rounded-full bg-lime inline-flex items-center justify-center text-ink">
-                  <Check size={11} strokeWidth={3.2} />
+                  <Check size={11} strokeWidth={3.2} className="mp-draw" style={d(1300)} />
                 </span>
                 <span>{FEATURES.tasks.approveLabel}</span>
               </span>
             </div>
 
-            <div className="rounded-[20px] bg-white p-[18px] -rotate-[1.5deg] shadow-[0_30px_50px_-28px_rgb(107_51_0/0.4)]">
+            <div
+              className="mp-tilt mp-tilt-card rounded-[20px] bg-white p-[18px] shadow-[0_30px_50px_-28px_rgb(107_51_0/0.4)]"
+              style={d(1400)}
+            >
               <div className="flex justify-between items-center gap-2">
                 <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted">
                   Team tasks
@@ -251,6 +308,6 @@ export function FeaturesBento() {
           </div>
         </article>
       </div>
-    </section>
+    </Scene>
   );
 }

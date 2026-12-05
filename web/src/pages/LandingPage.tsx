@@ -1,4 +1,6 @@
 import '../styles/landing.css';
+import '../styles/motion.css';
+import { MotionRoot } from '../features/landing/motion/MotionRoot';
 import { FeaturesBento } from '../features/landing/sections/FeaturesBento';
 import { FinalCta } from '../features/landing/sections/FinalCta';
 import { Footer } from '../features/landing/sections/Footer';
@@ -11,7 +13,7 @@ import { Trust } from '../features/landing/sections/Trust';
 
 export default function LandingPage() {
   return (
-    <div className="mp-root min-h-screen bg-ground font-sans text-ink antialiased overflow-x-clip">
+    <MotionRoot>
       <NavBar />
       <main>
         <Hero />
@@ -23,6 +25,6 @@ export default function LandingPage() {
         <FinalCta />
       </main>
       <Footer />
-    </div>
+    </MotionRoot>
   );
 }

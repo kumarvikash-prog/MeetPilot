@@ -95,17 +95,19 @@
     box-shadow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.mp-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 14px 28px -14px rgb(11 11 15 / 0.5);
-}
-
 .mp-btn .mp-arrow {
   transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
-.mp-btn:hover .mp-arrow {
-  transform: translateX(3px);
+@media (hover: hover) and (pointer: fine) {
+  .mp-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -14px rgb(11 11 15 / 0.5);
+  }
+
+  .mp-btn:hover .mp-arrow {
+    transform: translateX(3px);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
