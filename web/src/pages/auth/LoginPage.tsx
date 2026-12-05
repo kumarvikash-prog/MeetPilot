@@ -1,9 +1,15 @@
-import { useState, FormEvent } from 'react';
+import { useState, type FormEvent } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { ApiClientError } from '../../api/client';
-import { AlertCircle, Loader2 } from 'lucide-react';
-import { BrandLogo } from '../../components/layout/BrandLogo';
+import { AuthShell } from '../../components/auth/AuthShell';
+import {
+  AuthErrorAlert,
+  AuthField,
+  AuthPasswordField,
+  AuthSubmitButton,
+} from '../../components/auth/AuthFormPrimitives';
+import { SerifEm } from '../../features/landing/components/SerifEm';
 
 export default function LoginPage() {
   const navigate = useNavigate();
@@ -16,6 +22,7 @@ export default function LoginPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/overview';
+  const isInviteFlow = from.startsWith('/invite');
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -51,98 +58,84 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <BrandLogo size="md" className="justify-center" />
-        <h2 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">
-          Sign in to your account
-        </h2>
-        <p className="mt-1 text-center text-xs text-slate-500">
-          Workspace meeting intelligence and action tracking
-        </p>
-      </div>
+    <AuthShell
+      variant="signin"
+      topAction={
+        <div className="flex items-center gap-3 text-sm">
+          <span className="hidden sm:inline text-ink-2">New to MeetPilot?</span>
+          <Link
+            to={`/register${location.search}`}
+            state={location.state}
+            className="mp-btn inline-flex min-h-[42px] items-center rounded-full border border-pill-line bg-white px-4 py-2 text-[14px] font-semibold text-ink no-underline hover:border-ink"
+          >
+            Create your team
+          </Link>
+        </div>
+      }
+    >
+      <div className="rounded-[28px] border border-line bg-white p-7 sm:p-10 shadow-tile">
+        <div className="space-y-3">
+          <h1 className="text-[clamp(28px,3.4vw,38px)] font-medium leading-[1.08] tracking-[-0.035em] text-ink">
+            Sign in to what <SerifEm className="text-violet">gets done.</SerifEm>
+          </h1>
 
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-6 px-4 shadow-sm border border-slate-200 rounded-lg sm:px-8">
-          {error && (
-            <div className="mb-4 rounded border border-rose-200 bg-rose-50 p-3 flex items-start gap-2.5 text-xs text-rose-800">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <div className="font-medium">{error}</div>
-            </div>
-          )}
+          <p className="text-[15px] leading-[1.6] text-ink-2">
+            {isInviteFlow
+              ? 'Sign in with your invited email address to accept your team invitation.'
+              : 'Pick up where your team left off — summaries, tasks, and cited answers.'}
+          </p>
+        </div>
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="email" className="block text-xs font-medium text-slate-700">
-                Email address
-              </label>
-              <div className="mt-1">
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={isSubmitting}
-                  className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                  placeholder="name@company.com"
-                />
-              </div>
-            </div>
+        <div className="mt-7">
+          <AuthErrorAlert message={error} />
 
-            <div>
-              <label htmlFor="password" className="block text-xs font-medium text-slate-700">
-                Password
-              </label>
-              <div className="mt-1">
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="current-password"
-                  required
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isSubmitting}
-                  className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                />
-              </div>
-            </div>
+          <form className="space-y-5" onSubmit={handleSubmit} noValidate>
+            <AuthField
+              id="email"
+              name="email"
+              type="email"
+              label="Email address"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isSubmitting}
+              placeholder="name@company.com"
+            />
 
-            <div>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="flex w-full justify-center items-center rounded border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Signing in...
-                  </>
-                ) : (
-                  'Sign in'
-                )}
-              </button>
+            <AuthPasswordField
+              id="password"
+              name="password"
+              label="Password"
+              autoComplete="current-password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isSubmitting}
+              placeholder="Enter your password"
+            />
+
+            <div className="pt-1">
+              <AuthSubmitButton
+                isSubmitting={isSubmitting}
+                label="Sign in"
+                loadingLabel="Signing in..."
+              />
             </div>
           </form>
 
-          <div className="mt-5 border-t border-slate-200 pt-4 text-center">
-            <p className="text-xs text-slate-600">
-              Don't have an account?{' '}
-              <Link
-                to={`/register${location.search}`}
-                state={location.state}
-                className="font-medium text-indigo-600 hover:text-indigo-500"
-              >
-                Register now
-              </Link>
-            </p>
+          <div className="mt-7 border-t border-line-2 pt-5 text-center text-[13px] text-ink-2">
+            Don&rsquo;t have an account?{' '}
+            <Link
+              to={`/register${location.search}`}
+              state={location.state}
+              className="font-semibold text-violet hover:text-violet-ink underline decoration-violet/30 underline-offset-4"
+            >
+              Create your team
+            </Link>
           </div>
         </div>
       </div>
-    </div>
+    </AuthShell>
   );
 }

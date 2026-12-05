@@ -5,6 +5,7 @@ import { HowItWorks } from '../features/landing/sections/HowItWorks';
 import { Impact } from '../features/landing/sections/Impact';
 import { NavBar } from '../features/landing/sections/NavBar';
 import { Problem } from '../features/landing/sections/Problem';
+import { Trust } from '../features/landing/sections/Trust';
 
 export default function LandingPage() {
   return (
@@ -16,7 +17,7 @@ export default function LandingPage() {
         <HowItWorks />
         <FeaturesBento />
         <Impact />
-        <section id="trust" className="scroll-mt-24 min-h-[300px]" />
+        <Trust />
         <section id="start" className="min-h-[200px]" />
       </main>
       <footer />

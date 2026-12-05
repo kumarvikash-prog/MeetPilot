@@ -1,13 +1,21 @@
-import { useState, FormEvent } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import { useState, type FormEvent } from 'react';
+import { Link, useNavigate, useLocation, useSearchParams } from 'react-router-dom';
+import { Check } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
 import { ApiClientError } from '../../api/client';
-import { AlertCircle, Loader2 } from 'lucide-react';
-import { BrandLogo } from '../../components/layout/BrandLogo';
+import { AuthShell } from '../../components/auth/AuthShell';
+import {
+  AuthErrorAlert,
+  AuthField,
+  AuthPasswordField,
+  AuthSubmitButton,
+} from '../../components/auth/AuthFormPrimitives';
+import { SerifEm } from '../../features/landing/components/SerifEm';
 
 export default function RegisterPage() {
   const navigate = useNavigate();
   const location = useLocation();
+  const [searchParams] = useSearchParams();
   const { register } = useAuth();
 
   const [displayName, setDisplayName] = useState('');
@@ -16,7 +24,8 @@ export default function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const from = (location.state as { from?: { pathname: string } })?.from?.pathname || '/overview';
+  const rawFrom = (location.state as { from?: { pathname: string } })?.from?.pathname;
+  const isInviteMode = searchParams.get('mode') === 'invite' || Boolean(rawFrom?.startsWith('/invite'));
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -41,7 +50,8 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     try {
       await register({ displayName: trimmedName, email: trimmedEmail, password });
-      navigate(from, { replace: true });
+      const target = rawFrom || (isInviteMode ? '/overview?mode=invite' : '/overview');
+      navigate(target, { replace: true });
     } catch (err) {
       if (err instanceof ApiClientError) {
         if (err.status === 409 || err.code === 'EMAIL_ALREADY_EXISTS') {
@@ -59,124 +69,142 @@ export default function RegisterPage() {
     }
   };
 
+  const passwordLongEnough = password.length >= 8;
+
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <BrandLogo size="md" className="justify-center" />
-        <h2 className="mt-4 text-center text-xl font-semibold tracking-tight text-slate-900">
-          Create your account
-        </h2>
-        <p className="mt-1 text-center text-xs text-slate-500">
-          Get started with workspace meeting intelligence
-        </p>
-      </div>
+    <AuthShell
+      variant={isInviteMode ? 'invite' : 'register'}
+      topAction={
+        <div className="flex items-center gap-3 text-sm">
+          <span className="hidden sm:inline text-ink-2">Already have an account?</span>
+          <Link
+            to={`/login${location.search}`}
+            state={location.state}
+            className="mp-btn inline-flex min-h-[42px] items-center rounded-full border border-pill-line bg-white px-4 py-2 text-[14px] font-semibold text-ink no-underline hover:border-ink"
+          >
+            Sign in
+          </Link>
+        </div>
+      }
+    >
+      <div className="rounded-[28px] border border-line bg-white p-7 sm:p-10 shadow-tile">
+        <div className="space-y-3">
+          <h1 className="text-[clamp(28px,3.4vw,38px)] font-medium leading-[1.08] tracking-[-0.035em] text-ink">
+            {isInviteMode ? (
+              <>
+                Create your account to <SerifEm className="text-violet">join the team.</SerifEm>
+              </>
+            ) : (
+              <>
+                Create your account. Start{' '}
+                <SerifEm className="text-violet">checking every line.</SerifEm>
+              </>
+            )}
+          </h1>
 
-      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-6 px-4 shadow-sm border border-slate-200 rounded-lg sm:px-8">
-          {error && (
-            <div className="mb-4 rounded border border-rose-200 bg-rose-50 p-3 flex items-start gap-2.5 text-xs text-rose-800">
-              <AlertCircle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
-              <div className="font-medium">{error}</div>
-            </div>
-          )}
+          <p className="text-[15px] leading-[1.6] text-ink-2">
+            {isInviteMode
+              ? 'Use the invited email address so your team link connects automatically.'
+              : 'Set up your personal account first — then create your team workspace or paste an invite.'}
+          </p>
+        </div>
 
-          <form className="space-y-4" onSubmit={handleSubmit}>
-            <div>
-              <label htmlFor="displayName" className="block text-xs font-medium text-slate-700">
-                Full name or display name
-              </label>
-              <div className="mt-1">
-                <input
-                  id="displayName"
-                  name="displayName"
-                  type="text"
-                  autoComplete="name"
-                  required
-                  value={displayName}
-                  onChange={(e) => setDisplayName(e.target.value)}
-                  disabled={isSubmitting}
-                  className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                  placeholder="Vikash Kumar"
-                />
-              </div>
-            </div>
+        <div className="mt-7">
+          <AuthErrorAlert message={error} />
 
-            <div>
-              <label htmlFor="email" className="block text-xs font-medium text-slate-700">
-                Email address
-              </label>
-              <div className="mt-1">
-                <input
-                  id="email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  disabled={isSubmitting}
-                  className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                  placeholder="name@company.com"
-                />
-              </div>
-            </div>
+          <form className="space-y-4" onSubmit={handleSubmit} noValidate>
+            <AuthField
+              id="displayName"
+              name="displayName"
+              type="text"
+              label="Full name"
+              autoComplete="name"
+              required
+              value={displayName}
+              onChange={(e) => setDisplayName(e.target.value)}
+              disabled={isSubmitting}
+              placeholder="Vikash Kumar"
+            />
 
-            <div>
-              <label htmlFor="password" className="block text-xs font-medium text-slate-700">
-                Password
-              </label>
-              <div className="mt-1">
-                <input
-                  id="password"
-                  name="password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                  minLength={8}
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  disabled={isSubmitting}
-                  className="block w-full appearance-none rounded border border-slate-300 px-3 py-2 text-sm text-slate-900 placeholder-slate-400 shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-50 disabled:text-slate-500"
-                  placeholder="At least 8 characters"
-                />
-              </div>
-              <p className="mt-1 text-[11px] text-slate-500">
-                Must be at least 8 characters long.
-              </p>
-            </div>
+            <AuthField
+              id="email"
+              name="email"
+              type="email"
+              label="Work or personal email"
+              autoComplete="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              disabled={isSubmitting}
+              placeholder="name@company.com"
+            />
 
-            <div>
-              <button
-                type="submit"
-                disabled={isSubmitting}
-                className="flex w-full justify-center items-center rounded border border-transparent bg-indigo-600 py-2 px-4 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed transition-colors"
-              >
-                {isSubmitting ? (
-                  <>
-                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                    Creating account...
-                  </>
-                ) : (
-                  'Create account'
-                )}
-              </button>
+            <AuthPasswordField
+              id="password"
+              name="password"
+              label="Password"
+              autoComplete="new-password"
+              required
+              minLength={8}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              disabled={isSubmitting}
+              placeholder="At least 8 characters"
+              hint={
+                <span
+                  className={`inline-flex items-center gap-1.5 text-xs font-medium ${
+                    passwordLongEnough ? 'text-lime-ink' : 'text-muted'
+                  }`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={`inline-flex h-4 w-4 items-center justify-center rounded-full ${
+                      passwordLongEnough ? 'bg-lime text-lime-ink' : 'bg-ground text-subtle'
+                    }`}
+                  >
+                    <Check className="h-2.5 w-2.5" strokeWidth={3} />
+                  </span>
+                  <span>
+                    {passwordLongEnough
+                      ? 'Ready · 8+ characters'
+                      : 'Must be at least 8 characters long'}
+                  </span>
+                </span>
+              }
+            />
+
+            <div className="pt-2">
+              <AuthSubmitButton
+                isSubmitting={isSubmitting}
+                label="Create account"
+                loadingLabel="Creating account..."
+              />
             </div>
           </form>
 
-          <div className="mt-5 border-t border-slate-200 pt-4 text-center">
-            <p className="text-xs text-slate-600">
+          <div className="mt-7 border-t border-line-2 pt-5 flex flex-wrap items-center justify-between gap-2 text-[13px] text-ink-2">
+            <span>
               Already have an account?{' '}
               <Link
                 to={`/login${location.search}`}
                 state={location.state}
-                className="font-medium text-indigo-600 hover:text-indigo-500"
+                className="font-semibold text-violet hover:text-violet-ink underline decoration-violet/30 underline-offset-4"
               >
                 Sign in
               </Link>
-            </p>
+            </span>
+
+            {!isInviteMode && (
+              <Link
+                to="/register?mode=invite"
+                className="font-medium text-muted hover:text-ink underline decoration-line underline-offset-4"
+              >
+                I have an invite link
+              </Link>
+            )}
           </div>
         </div>
       </div>
-    </div>
+    </AuthShell>
   );
 }

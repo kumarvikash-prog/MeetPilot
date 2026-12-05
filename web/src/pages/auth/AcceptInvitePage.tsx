@@ -1,9 +1,15 @@
-import { useEffect, useState, useRef, FormEvent } from 'react';
+import { useEffect, useState, useRef, type FormEvent } from 'react';
 import { useParams, useSearchParams, useNavigate, Link, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient, ApiClientError } from '../../api/client';
-import { Users, Check, AlertCircle, Loader2, ArrowRight, AlertTriangle } from 'lucide-react';
-import { BrandLogo } from '../../components/layout/BrandLogo';
+import { Users, Check, AlertCircle, Loader2, AlertTriangle } from 'lucide-react';
+import { AuthShell } from '../../components/auth/AuthShell';
+import {
+  AuthErrorAlert,
+  AuthField,
+} from '../../components/auth/AuthFormPrimitives';
+import { SerifEm } from '../../features/landing/components/SerifEm';
+import { ArrowRight } from '../../features/landing/icons';
 
 export default function AcceptInvitePage() {
   const { token: routeToken } = useParams<{ token: string }>();
@@ -88,14 +94,14 @@ export default function AcceptInvitePage() {
     setReplaceError(null);
 
     try {
-      const data = await apiClient.post<{ team?: { id: string; name: string }; workspace?: { id: string; name: string } }>(
-        '/api/v1/invitations/accept',
-        {
-          token,
-          replaceEmptyTeam: true,
-          confirmName: confirmReplaceName.trim(),
-        },
-      );
+      const data = await apiClient.post<{
+        team?: { id: string; name: string };
+        workspace?: { id: string; name: string };
+      }>('/api/v1/invitations/accept', {
+        token,
+        replaceEmptyTeam: true,
+        confirmName: confirmReplaceName.trim(),
+      });
       const joinedTeam = data.team || data.workspace;
       setSuccessTeam(joinedTeam || { id: '', name: 'the team' });
       setCanReplace(false);
@@ -116,8 +122,8 @@ export default function AcceptInvitePage() {
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-slate-50 flex items-center justify-center p-4">
-        <Loader2 className="w-5 h-5 animate-spin text-indigo-600" />
+      <div className="min-h-screen bg-ground flex items-center justify-center p-4">
+        <Loader2 className="w-6 h-6 animate-spin text-violet" />
       </div>
     );
   }
@@ -125,187 +131,181 @@ export default function AcceptInvitePage() {
   // Case 1: Missing token
   if (!token) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg text-center space-y-4">
-            <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-              <AlertCircle className="w-5 h-5" />
-            </div>
-            <div>
-              <h3 className="text-sm font-semibold text-slate-900">Invalid Invitation Link</h3>
-              <p className="mt-1 text-xs text-slate-500">
-                No invitation token was detected in this link. Please request a new invite link from your team owner.
-              </p>
-            </div>
-            <Link
-              to="/login"
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
-            >
-              <span>Go to Sign In</span>
-            </Link>
+      <AuthShell hideShowcase>
+        <div className="rounded-[28px] border border-line bg-white p-8 shadow-tile text-center space-y-5">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+            <AlertCircle className="h-6 w-6" aria-hidden="true" />
           </div>
+          <div className="space-y-2">
+            <h1 className="text-2xl font-medium tracking-[-0.03em] text-ink">
+              Invalid invitation link
+            </h1>
+            <p className="text-[14px] leading-[1.6] text-ink-2">
+              No invitation token was detected in this link. Ask your team owner for a fresh invite.
+            </p>
+          </div>
+          <Link
+            to="/login"
+            className="mp-btn inline-flex min-h-[48px] items-center justify-center gap-2 rounded-full bg-violet px-6 py-3 text-[15px] font-semibold text-white no-underline"
+          >
+            <span>Go to Sign in</span>
+            <ArrowRight size={18} className="mp-arrow" />
+          </Link>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   // Case 2: Unauthenticated user — prompt login or registration, preserving location & token in state
   if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-          <BrandLogo size="md" className="justify-center" />
-          <h2 className="mt-4 text-xl font-semibold tracking-tight text-slate-900">
-            Team Invitation
-          </h2>
-          <p className="mt-1 text-xs text-slate-500">
-            You&apos;ve been invited to join a MeetPilot team.
-          </p>
-        </div>
+      <AuthShell variant="invite">
+        <div className="rounded-[28px] border border-line bg-white p-7 sm:p-10 shadow-tile space-y-6">
+          <div className="inline-flex h-12 w-12 items-center justify-center rounded-2xl bg-violet-soft text-violet-ink">
+            <Users className="h-6 w-6" aria-hidden="true" />
+          </div>
 
-        <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-6 px-6 shadow-sm border border-slate-200 rounded-lg text-center space-y-4">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-indigo-50 text-indigo-600">
-              <Users className="w-6 h-6" />
-            </div>
-
-            <p className="text-xs text-slate-600 leading-relaxed">
-              Please sign in to your existing account or create a new account to accept this invitation.
+          <div className="space-y-3">
+            <h1 className="text-[clamp(28px,3.4vw,38px)] font-medium leading-[1.08] tracking-[-0.035em] text-ink">
+              You&rsquo;ve been invited to <SerifEm className="text-violet">join a team.</SerifEm>
+            </h1>
+            <p className="text-[15px] leading-[1.6] text-ink-2">
+              Sign in with your existing account or create a new one with the invited email to accept
+              this invitation.
             </p>
+          </div>
 
-            <div className="space-y-2 pt-2">
-              <Link
-                to="/login"
-                state={{ from: location }}
-                className="w-full flex items-center justify-center gap-2 rounded-md bg-indigo-600 py-2.5 px-4 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
+          <div className="space-y-3 pt-1">
+            <Link
+              to="/login"
+              state={{ from: location }}
+              className="mp-btn flex w-full min-h-[54px] items-center justify-between gap-3 rounded-full bg-violet pl-5 pr-1.5 py-1.5 text-[15px] font-semibold text-white no-underline active:scale-[0.985]"
+            >
+              <span className="w-[42px] shrink-0" aria-hidden="true" />
+              <span>Sign in to accept</span>
+              <span
+                className="inline-flex h-[42px] w-[42px] shrink-0 items-center justify-center rounded-full bg-white text-ink"
+                aria-hidden="true"
               >
-                <span>Sign in to accept</span>
-                <ArrowRight className="w-3.5 h-3.5" />
-              </Link>
-              <Link
-                to="/register"
-                state={{ from: location }}
-                className="w-full flex items-center justify-center gap-2 rounded-md border border-slate-300 bg-white py-2.5 px-4 text-xs font-medium text-slate-700 hover:bg-slate-50 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
-              >
-                <span>Create an account</span>
-              </Link>
-            </div>
+                <ArrowRight size={18} className="mp-arrow" />
+              </span>
+            </Link>
+
+            <Link
+              to="/register"
+              state={{ from: location }}
+              className="mp-btn flex w-full min-h-[50px] items-center justify-center rounded-full border-[1.5px] border-ink px-6 py-3 text-[15px] font-semibold text-ink no-underline hover:bg-surface-2"
+            >
+              Create an account
+            </Link>
           </div>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   // Case 3: Empty-team replacement prompt
   if (canReplace) {
     return (
-      <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-        <div className="sm:mx-auto sm:w-full sm:max-w-md">
-          <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg space-y-4 animate-in fade-in zoom-in-95 duration-150 ease-out">
-            <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-amber-100 text-amber-600 flex items-center justify-center shrink-0">
-                <AlertTriangle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">Replace Empty Team?</h3>
-                <p className="mt-1 text-xs text-slate-500 leading-relaxed">
-                  You currently belong to an empty team <strong className="text-slate-800 font-semibold">{currentTeamName}</strong>. To join this team, your empty team must be deleted.
-                </p>
-              </div>
+      <AuthShell hideShowcase>
+        <div className="rounded-[28px] border border-line bg-white p-7 sm:p-9 shadow-tile space-y-5">
+          <div className="flex items-start gap-3.5">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-peach text-peach-ink">
+              <AlertTriangle className="h-5 w-5" aria-hidden="true" />
             </div>
-
-            {replaceError && (
-              <div className="rounded border border-rose-200 bg-rose-50 p-2.5 text-xs text-rose-800">
-                {replaceError}
-              </div>
-            )}
-
-            <form onSubmit={handleExecuteReplace} className="space-y-4 pt-2">
-              <div>
-                <label htmlFor="confirmTeamName" className="block text-xs font-medium text-slate-700 mb-1">
-                  Type <strong className="font-semibold text-slate-900">{currentTeamName}</strong> to confirm:
-                </label>
-                <input
-                  id="confirmTeamName"
-                  type="text"
-                  required
-                  value={confirmReplaceName}
-                  onChange={(e) => setConfirmReplaceName(e.target.value)}
-                  placeholder={currentTeamName}
-                  className="w-full rounded border border-slate-300 px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500"
-                  disabled={isReplacing}
-                />
-              </div>
-
-              <div className="flex items-center justify-end gap-2 pt-2 border-t border-slate-100">
-                <button
-                  type="button"
-                  onClick={() => navigate('/overview')}
-                  disabled={isReplacing}
-                  className="px-3 py-1.5 rounded text-xs font-medium text-slate-600 hover:bg-slate-100 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-slate-400"
-                >
-                  Keep My Team
-                </button>
-                <button
-                  type="submit"
-                  disabled={isReplacing || confirmReplaceName.trim() !== currentTeamName}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded bg-indigo-600 text-xs font-medium text-white hover:bg-indigo-700 active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
-                >
-                  {isReplacing ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : null}
-                  <span>Delete & Join New Team</span>
-                </button>
-              </div>
-            </form>
+            <div className="space-y-1.5">
+              <h1 className="text-2xl font-medium tracking-[-0.03em] text-ink">
+                Replace empty team?
+              </h1>
+              <p className="text-[14px] leading-[1.6] text-ink-2">
+                You currently belong to an empty team{' '}
+                <strong className="font-semibold text-ink">{currentTeamName}</strong>. Joining this
+                team will remove your empty team first.
+              </p>
+            </div>
           </div>
+
+          <AuthErrorAlert message={replaceError} />
+
+          <form onSubmit={handleExecuteReplace} className="space-y-5">
+            <AuthField
+              id="confirmTeamName"
+              type="text"
+              label={`Type "${currentTeamName}" to confirm`}
+              required
+              value={confirmReplaceName}
+              onChange={(e) => setConfirmReplaceName(e.target.value)}
+              placeholder={currentTeamName}
+              disabled={isReplacing}
+            />
+
+            <div className="flex flex-wrap items-center justify-end gap-2.5 border-t border-line-2 pt-4">
+              <button
+                type="button"
+                onClick={() => navigate('/overview')}
+                disabled={isReplacing}
+                className="rounded-full px-4 py-2.5 text-[14px] font-semibold text-ink-2 hover:bg-surface-2 hover:text-ink disabled:opacity-50"
+              >
+                Keep my team
+              </button>
+              <button
+                type="submit"
+                disabled={isReplacing || confirmReplaceName.trim() !== currentTeamName}
+                className="mp-btn inline-flex min-h-[44px] items-center gap-2 rounded-full bg-violet px-5 py-2.5 text-[14px] font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50 disabled:transform-none"
+              >
+                {isReplacing && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+                <span>Delete &amp; join new team</span>
+              </button>
+            </div>
+          </form>
         </div>
-      </div>
+      </AuthShell>
     );
   }
 
   // Case 4: Authenticated user processing acceptance
   return (
-    <div className="min-h-screen bg-slate-50 flex flex-col justify-center py-12 sm:px-6 lg:px-8 font-sans">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-white py-8 px-6 shadow-sm border border-slate-200 rounded-lg text-center">
-          {isAccepting && (
-            <div className="space-y-3">
-              <Loader2 className="w-8 h-8 animate-spin text-indigo-600 mx-auto" />
-              <h3 className="text-sm font-semibold text-slate-900">Joining team...</h3>
-              <p className="text-xs text-slate-500">Verifying single-use invitation token.</p>
-            </div>
-          )}
+    <AuthShell hideShowcase>
+      <div className="rounded-[28px] border border-line bg-white p-8 shadow-tile text-center">
+        {isAccepting && (
+          <div className="space-y-3 py-4">
+            <Loader2 className="mx-auto h-8 w-8 animate-spin text-violet" aria-hidden="true" />
+            <h1 className="text-xl font-medium tracking-[-0.03em] text-ink">Joining team...</h1>
+            <p className="text-[14px] text-ink-2">Verifying your single-use invitation token.</p>
+          </div>
+        )}
 
-          {successTeam && (
-            <div className="space-y-3">
-              <div className="w-10 h-10 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center mx-auto">
-                <Check className="w-5 h-5" />
-              </div>
-              <h3 className="text-sm font-semibold text-slate-900">
-                Joined {successTeam.name}!
-              </h3>
-              <p className="text-xs text-slate-500">Redirecting to overview...</p>
+        {successTeam && (
+          <div className="space-y-3 py-4">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-lime-soft text-lime-ink">
+              <Check className="h-6 w-6" aria-hidden="true" />
             </div>
-          )}
+            <h1 className="text-xl font-medium tracking-[-0.03em] text-ink">
+              Joined {successTeam.name}
+            </h1>
+            <p className="text-[14px] text-ink-2">Redirecting to overview...</p>
+          </div>
+        )}
 
-          {error && (
-            <div className="space-y-4">
-              <div className="w-10 h-10 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto">
-                <AlertCircle className="w-5 h-5" />
-              </div>
-              <div>
-                <h3 className="text-sm font-semibold text-slate-900">Invitation Failed</h3>
-                <p className="mt-1 text-xs text-rose-600 font-medium">{error}</p>
-              </div>
-              <Link
-                to="/overview"
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-md bg-indigo-600 text-xs font-medium text-white shadow-sm hover:bg-indigo-700 active:scale-[0.98] transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1"
-              >
-                <span>Go to Overview</span>
-              </Link>
+        {error && (
+          <div className="space-y-5 py-2">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-rose-50 text-rose-600">
+              <AlertCircle className="h-6 w-6" aria-hidden="true" />
             </div>
-          )}
-        </div>
+            <div className="space-y-2">
+              <h1 className="text-xl font-medium tracking-[-0.03em] text-ink">Invitation failed</h1>
+              <p className="text-[14px] font-medium text-rose-700">{error}</p>
+            </div>
+            <Link
+              to="/overview"
+              className="mp-btn inline-flex min-h-[46px] items-center justify-center gap-2 rounded-full bg-violet px-6 py-2.5 text-[14px] font-semibold text-white no-underline"
+            >
+              <span>Go to Overview</span>
+              <ArrowRight size={18} className="mp-arrow" />
+            </Link>
+          </div>
+        )}
       </div>
-    </div>
+    </AuthShell>
   );
 }
