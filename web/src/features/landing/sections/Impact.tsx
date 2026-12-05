@@ -1,0 +1,198 @@
+import { Avatar, AvatarStack } from '../components/Avatar';
+import { CitationPill } from '../components/CitationPill';
+import { SectionHeader } from '../components/SectionHeader';
+import { SerifEm } from '../components/SerifEm';
+import { StatusChip } from '../components/StatusChip';
+import { IMPACT, PEOPLE } from '../content';
+import { ArrowRight, ArrowUp, Search } from '../icons';
+
+const BEFORE_PILL_CLASSES =
+  'self-start inline-flex items-center gap-2.5 rounded-full border border-dashed border-white/25 px-3.5 py-[7px] text-[13px] text-night-muted max-w-full';
+const BEFORE_LABEL_CLASSES =
+  'text-[10px] font-bold uppercase tracking-[0.06em] text-night-label shrink-0';
+const CARD_SHELL_CLASSES =
+  'rounded-[30px] bg-white/[.04] border border-white/10 p-[clamp(22px,3vw,32px)] flex flex-col gap-[22px] min-w-0 overflow-hidden';
+const CARD_TITLE_CLASSES =
+  'text-[clamp(24px,2.4vw,30px)] font-medium leading-[1.15] tracking-[-0.035em] text-white';
+
+export function Impact() {
+  return (
+    <section
+      id="impact"
+      aria-labelledby="impact-h"
+      className="scroll-mt-24 max-w-[1200px] mx-auto px-6 pt-[140px]"
+    >
+      <SectionHeader
+        headingId="impact-h"
+        tags={[
+          { label: IMPACT.tags[0], tone: 'peach' },
+          { label: IMPACT.tags[1], tone: 'violet' },
+        ]}
+        title={
+          <>
+            {IMPACT.titleStart}
+            <SerifEm>{IMPACT.titleEm}</SerifEm>
+          </>
+        }
+        lead={IMPACT.lead}
+        titleClassName="max-w-[720px]"
+        leadClassName="max-w-[400px]"
+      />
+
+      <div className="mt-12 mp-impact-panel text-white rounded-[40px] p-[clamp(12px,2vw,20px)]">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {/* Card 1: Shared summary */}
+          <article className={CARD_SHELL_CLASSES}>
+            <span className={BEFORE_PILL_CLASSES}>
+              <span className={BEFORE_LABEL_CLASSES}>Before</span>
+              <span className="line-through">{IMPACT.cards[0].before}</span>
+            </span>
+
+            <h3 className={CARD_TITLE_CLASSES}>
+              {IMPACT.cards[0].title}{' '}
+              <span className="text-night-label">{IMPACT.cards[0].titleGrey}</span>
+            </h3>
+
+            <div aria-hidden="true" className="mt-auto rounded-[22px] bg-white text-ink p-[18px]">
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-sm font-semibold">Summary · Launch sync</span>
+                <StatusChip status="ready" />
+              </div>
+
+              <ul className="mt-3 pl-[18px] list-disc text-[13px] leading-[1.7] text-ink-2">
+                <li>Pricing page ships Friday 18 Dec.</li>
+                <li>Mei writes the copy; Arjun reviews it.</li>
+                <li>Onboarding emails move to January.</li>
+              </ul>
+
+              <div className="mt-3.5 pt-3 border-t border-line-3 flex items-center gap-2.5">
+                <AvatarStack
+                  people={[PEOPLE.priya, PEOPLE.daniel, PEOPLE.mei, PEOPLE.arjun]}
+                  size={24}
+                  overlapClassName="-ml-[7px]"
+                />
+                <span className="text-xs text-muted">Shared with your whole team</span>
+              </div>
+            </div>
+          </article>
+
+          {/* Card 2: Every action gets an owner and a date */}
+          <article className={CARD_SHELL_CLASSES}>
+            <span className={BEFORE_PILL_CLASSES}>
+              <span className={BEFORE_LABEL_CLASSES}>Before</span>
+              <span className="line-through">{IMPACT.cards[1].before}</span>
+            </span>
+
+            <h3 className={CARD_TITLE_CLASSES}>
+              {IMPACT.cards[1].title}{' '}
+              <span className="text-night-label">{IMPACT.cards[1].titleGrey}</span>
+            </h3>
+
+            <div aria-hidden="true" className="mt-auto flex flex-wrap items-center gap-2.5">
+              <div className="flex-[1_1_180px] min-w-0 rounded-[22px_22px_22px_6px] bg-white/[.08] border border-white/[.16] px-4 py-3.5">
+                <span className="block font-serif italic text-[19px] leading-[1.3] text-white">
+                  “I’ll review it by Wednesday.”
+                </span>
+                <span className="block mt-2 font-mono text-[11px] text-night-muted">
+                  Arjun · L16
+                </span>
+              </div>
+
+              <span className="w-10 h-10 rounded-full bg-lime inline-flex items-center justify-center shrink-0 text-ink">
+                <ArrowRight size={18} strokeWidth={2.4} />
+              </span>
+
+              <div className="flex-[1_1_180px] min-w-0 rounded-[22px] bg-white text-ink px-4 py-3.5">
+                <span className="block text-sm font-semibold">Review the pricing copy</span>
+                <span className="mt-2.5 flex items-center gap-1.5 flex-wrap">
+                  <Avatar person={PEOPLE.arjun} size={22} />
+                  <span className="text-xs font-semibold">Arjun</span>
+                  <span className="text-[10px] font-bold leading-none rounded-full px-[7px] py-[3px] bg-peach text-peach-ink">
+                    Due Wed 16
+                  </span>
+                </span>
+              </div>
+            </div>
+          </article>
+
+          {/* Card 3: One question answered from every meeting */}
+          <article className={CARD_SHELL_CLASSES}>
+            <span className={BEFORE_PILL_CLASSES}>
+              <span className={BEFORE_LABEL_CLASSES}>Before</span>
+              <span className="line-through">{IMPACT.cards[2].before}</span>
+            </span>
+
+            <h3 className={CARD_TITLE_CLASSES}>
+              {IMPACT.cards[2].title}{' '}
+              <span className="text-night-label">{IMPACT.cards[2].titleGrey}</span>
+            </h3>
+
+            <div aria-hidden="true" className="mt-auto flex flex-col gap-2.5">
+              <div className="flex items-center gap-2.5 rounded-full bg-white text-ink py-1.5 pr-1.5 pl-[18px]">
+                <Search size={16} strokeWidth={2.2} className="text-muted shrink-0" />
+                <span className="flex-1 min-w-0 text-sm truncate">
+                  When does the pricing page ship?
+                </span>
+                <span className="w-[38px] h-[38px] rounded-full bg-violet inline-flex items-center justify-center shrink-0 text-white">
+                  <ArrowUp size={16} strokeWidth={2.4} />
+                </span>
+              </div>
+
+              <div className="rounded-[22px] bg-white/[.08] border border-white/[.16] px-4 py-3.5">
+                <span className="block text-[22px] font-medium tracking-[-0.03em] text-white">
+                  Friday 18 December.
+                </span>
+                <span className="block mt-1 text-[13px] text-night-text">
+                  Agreed by Priya and Daniel in the Launch sync.
+                </span>
+                <CitationPill tone="lime" className="mt-2.5 py-1">
+                  Launch sync · L14
+                </CitationPill>
+              </div>
+            </div>
+          </article>
+
+          {/* Card 4: Exact line where it was decided */}
+          <article className={CARD_SHELL_CLASSES}>
+            <span className={BEFORE_PILL_CLASSES}>
+              <span className={BEFORE_LABEL_CLASSES}>Before</span>
+              <span className="line-through">{IMPACT.cards[3].before}</span>
+            </span>
+
+            <h3 className={CARD_TITLE_CLASSES}>
+              {IMPACT.cards[3].title}{' '}
+              <span className="text-night-label">{IMPACT.cards[3].titleGrey}</span>
+            </h3>
+
+            <div
+              aria-hidden="true"
+              className="mt-auto relative rounded-[22px] bg-white text-ink overflow-hidden"
+            >
+              <div className="flex gap-3 px-4 py-3 pr-28 text-[13px] text-muted">
+                <span className="font-mono text-[11px] shrink-0">L13</span>
+                <span>Design is done. Copy is the only thing blocking it.</span>
+              </div>
+
+              <div className="flex items-start gap-3 bg-lime px-4 py-3.5 text-sm">
+                <span className="font-mono text-[11px] text-lime-ink pt-0.5 shrink-0">L14</span>
+                <span className="flex-1 min-w-0">
+                  <strong className="font-semibold">Priya:</strong> Then let’s lock it: the
+                  pricing page ships Friday the 18th.
+                </span>
+              </div>
+
+              <div className="flex gap-3 px-4 py-3 text-[13px] text-muted">
+                <span className="font-mono text-[11px] shrink-0">L15</span>
+                <span>I can write the copy by Tuesday…</span>
+              </div>
+
+              <span className="absolute right-3 top-2 rounded-full bg-ink text-white text-[11px] font-bold leading-none px-2.5 py-[5px]">
+                Decision · 11 Dec
+              </span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+  );
+}
