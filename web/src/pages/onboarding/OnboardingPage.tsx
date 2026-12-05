@@ -1,5 +1,5 @@
 import { useState, FormEvent } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import { apiClient, ApiClientError } from '../../api/client';
 import { Users, Link as LinkIcon, Loader2, AlertCircle, ArrowRight, LogOut } from 'lucide-react';
@@ -8,8 +8,11 @@ import { BrandLogo } from '../../components/layout/BrandLogo';
 export default function OnboardingPage() {
   const { user, refreshProfile, logout } = useAuth();
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
 
-  const [activeTab, setActiveTab] = useState<'create' | 'join'>('create');
+  const [activeTab, setActiveTab] = useState<'create' | 'join'>(
+    searchParams.get('mode') === 'invite' ? 'join' : 'create',
+  );
   const [teamName, setTeamName] = useState('');
   const [inviteInput, setInviteInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);

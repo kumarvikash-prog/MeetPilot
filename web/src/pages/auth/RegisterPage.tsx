@@ -166,7 +166,11 @@ export default function RegisterPage() {
           <div className="mt-5 border-t border-slate-200 pt-4 text-center">
             <p className="text-xs text-slate-600">
               Already have an account?{' '}
-              <Link to="/login" state={location.state} className="font-medium text-indigo-600 hover:text-indigo-500">
+              <Link
+                to={`/login${location.search}`}
+                state={location.state}
+                className="font-medium text-indigo-600 hover:text-indigo-500"
+              >
                 Sign in
               </Link>
             </p>
