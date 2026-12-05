@@ -1,6 +1,7 @@
 import '../styles/landing.css';
 import { Hero } from '../features/landing/sections/Hero';
 import { NavBar } from '../features/landing/sections/NavBar';
+import { Problem } from '../features/landing/sections/Problem';
 
 export default function LandingPage() {
   return (
@@ -8,7 +9,7 @@ export default function LandingPage() {
       <NavBar />
       <main>
         <Hero />
-        <section id="problem" className="min-h-[300px]" />
+        <Problem />
         <section id="how" className="scroll-mt-24 min-h-[300px]" />
         <section id="features" className="scroll-mt-24 min-h-[300px]" />
         <section id="impact" className="scroll-mt-24 min-h-[300px]" />
