@@ -1,4 +1,5 @@
 import '../styles/landing.css';
+import { FeaturesBento } from '../features/landing/sections/FeaturesBento';
 import { Hero } from '../features/landing/sections/Hero';
 import { HowItWorks } from '../features/landing/sections/HowItWorks';
 import { NavBar } from '../features/landing/sections/NavBar';
@@ -12,7 +13,7 @@ export default function LandingPage() {
         <Hero />
         <Problem />
         <HowItWorks />
-        <section id="features" className="scroll-mt-24 min-h-[300px]" />
+        <FeaturesBento />
         <section id="impact" className="scroll-mt-24 min-h-[300px]" />
         <section id="trust" className="scroll-mt-24 min-h-[300px]" />
         <section id="start" className="min-h-[200px]" />
