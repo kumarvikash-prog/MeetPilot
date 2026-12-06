@@ -12,7 +12,7 @@ export function BrandLogo({ size = 'sm', className = '' }: BrandLogoProps) {
       <img
         src="/logo.png"
         alt="MeetPilot logo"
-        className={`${iconSize} object-cover shadow-sm shrink-0`}
+        className={`${iconSize} object-contain shrink-0`}
       />
       <span className={`${textSize} font-bold tracking-tight text-slate-900`}>
         MeetPilot
