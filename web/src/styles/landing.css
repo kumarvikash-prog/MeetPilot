@@ -1,0 +1,125 @@
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}
+
+.mp-root :is(a, button, input):focus-visible {
+  outline: 3px solid #5B3FD9;
+  outline-offset: 3px;
+}
+
+.mp-hero-glow {
+  background:
+    radial-gradient(ellipse 60% 55% at 85% 20%, rgb(221 215 251 / 0.85), transparent 70%),
+    radial-gradient(ellipse 45% 40% at 10% 90%, rgb(233 248 200 / 0.7), transparent 70%);
+}
+
+.mp-mesh-cool {
+  background:
+    radial-gradient(circle at 15% 15%, #DDD7FB 0, transparent 50%),
+    radial-gradient(circle at 90% 20%, #F9D5E5 0, transparent 45%),
+    radial-gradient(circle at 80% 95%, #D4E5FB 0, transparent 55%),
+    radial-gradient(circle at 10% 95%, #FBE7F0 0, transparent 50%),
+    #ECE9FA;
+}
+
+.mp-mesh-warm {
+  background:
+    radial-gradient(circle at 0% 100%, #FFE2CC 0, transparent 55%),
+    radial-gradient(circle at 55% 0%, #F9D5E5 0, transparent 55%),
+    radial-gradient(circle at 100% 90%, #DDD7FB 0, transparent 55%),
+    #FBEFF3;
+}
+
+.mp-night-glow {
+  background:
+    radial-gradient(circle at 70% 25%, rgb(91 63 217 / 0.55), transparent 55%),
+    radial-gradient(circle at 15% 80%, rgb(91 63 217 / 0.25), transparent 50%),
+    #0F0F14;
+}
+
+.mp-impact-panel {
+  background:
+    radial-gradient(circle at 88% 0%, rgb(91 63 217 / 0.6), transparent 42%),
+    radial-gradient(circle at 0% 100%, rgb(212 244 122 / 0.14), transparent 40%),
+    #0F0F14;
+}
+
+.mp-cta-panel {
+  background:
+    radial-gradient(circle at 88% 15%, rgb(255 255 255 / 0.22), transparent 38%),
+    radial-gradient(circle at 5% 100%, rgb(212 244 122 / 0.28), transparent 40%),
+    #5B3FD9;
+}
+
+.mp-glass {
+  background: rgb(255 255 255 / 0.62);
+  -webkit-backdrop-filter: blur(18px);
+  backdrop-filter: blur(18px);
+  border: 1px solid rgb(255 255 255 / 0.85);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .mp-glass {
+    background: rgb(255 255 255 / 0.9);
+  }
+}
+
+.mp-step-active {
+  background: linear-gradient(180deg, #2A2A33 0%, #0B0B0F 100%);
+  box-shadow: 0 22px 40px -20px rgb(11 11 15 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.12);
+}
+
+.mp-step-num {
+  background: linear-gradient(180deg, #6B6B78, #3A3A44);
+  border: 1px solid rgb(255 255 255 / 0.2);
+}
+
+.mp-fade {
+  -webkit-mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+  mask-image: linear-gradient(180deg, #000 62%, transparent 100%);
+}
+
+.mp-orbit {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+}
+
+.mp-btn {
+  transition:
+    transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.mp-btn .mp-arrow {
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mp-btn:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 14px 28px -14px rgb(11 11 15 / 0.5);
+  }
+
+  .mp-btn:hover .mp-arrow {
+    transform: translateX(3px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mp-btn,
+  .mp-btn:hover,
+  .mp-btn .mp-arrow,
+  .mp-btn:hover .mp-arrow {
+    transition: none;
+    transform: none;
+  }
+  .mp-root * {
+    animation: none !important;
+    transition-duration: 0ms !important;
+  }
+}

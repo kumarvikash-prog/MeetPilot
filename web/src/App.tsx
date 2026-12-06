@@ -5,6 +5,7 @@ import LoginPage from './pages/auth/LoginPage';
 import RegisterPage from './pages/auth/RegisterPage';
 import AcceptInvitePage from './pages/auth/AcceptInvitePage';
 import OnboardingPage from './pages/onboarding/OnboardingPage';
+import LandingPage from './pages/LandingPage';
 import OverviewPage from './pages/overview/OverviewPage';
 import MeetingsPage from './pages/meetings/MeetingsPage';
 import MeetingDetailPage from './pages/meetings/MeetingDetailPage';
@@ -49,6 +50,7 @@ function ProtectedRoute() {
 
 function PublicRoute() {
   const { isAuthenticated, isLoading, hasTeam } = useAuth();
+  const location = useLocation();
 
   if (isLoading) {
     return <LoadingScreen />;
@@ -56,7 +58,8 @@ function PublicRoute() {
 
   if (isAuthenticated) {
     if (!hasTeam) {
-      return <Navigate to="/onboarding" replace />;
+      const isInvite = new URLSearchParams(location.search).get('mode') === 'invite';
+      return <Navigate to={isInvite ? '/onboarding?mode=invite' : '/onboarding'} replace />;
     }
     return <Navigate to="/overview" replace />;
   }
@@ -86,8 +89,9 @@ export default function App() {
   return (
     <AuthProvider>
       <Routes>
-        {/* Public Auth Routes */}
+        {/* Public Landing & Auth Routes */}
         <Route element={<PublicRoute />}>
+          <Route path="/" element={<LandingPage />} />
           <Route path="/login" element={<LoginPage />} />
           <Route path="/register" element={<RegisterPage />} />
         </Route>
@@ -113,7 +117,6 @@ export default function App() {
             </Route>
             <Route path="/team" element={<TeamPage />} />
             <Route path="/workspace" element={<Navigate to="/team" replace />} />
-            <Route path="/" element={<Navigate to="/overview" replace />} />
           </Route>
         </Route>
 
