@@ -90,19 +90,21 @@ export function AuthPasswordField({
 
 interface AuthSubmitButtonProps {
   isSubmitting: boolean;
+  disabled?: boolean;
   label: string;
   loadingLabel: string;
 }
 
 export function AuthSubmitButton({
   isSubmitting,
+  disabled = false,
   label,
   loadingLabel,
 }: AuthSubmitButtonProps) {
   return (
     <button
       type="submit"
-      disabled={isSubmitting}
+      disabled={isSubmitting || disabled}
       className="mp-btn flex w-full min-h-[54px] items-center justify-between gap-3 rounded-full bg-violet pl-5 pr-1.5 py-1.5 text-[15px] font-semibold text-white leading-none active:scale-[0.985] disabled:cursor-not-allowed disabled:opacity-60 disabled:transform-none"
     >
       <span className="w-[42px] shrink-0" aria-hidden="true" />

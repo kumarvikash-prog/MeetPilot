@@ -27,8 +27,6 @@ export function Footer() {
           GitHub
         </a>
       </nav>
-
-      <p className="text-sm text-muted">{FOOTER.credit}</p>
     </footer>
   );
 }
