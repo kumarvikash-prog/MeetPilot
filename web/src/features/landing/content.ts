@@ -24,34 +24,45 @@ export const HERO = {
   outputs: ['Summary', 'Decisions', 'Action items', 'Team tasks', 'Cited answers'],
 } as const;
 
-export type Person = { initials: string; name: string; tone: 'peach' | 'lavender' | 'lime' | 'ink' };
+export type Person = {
+  initials: string;
+  name: string;
+  fullName?: string;
+  tone: 'peach' | 'lavender' | 'lime' | 'ink';
+};
 export const PEOPLE = {
-  priya: { initials: 'PR', name: 'Priya', tone: 'peach' },
-  daniel: { initials: 'DK', name: 'Daniel', tone: 'lavender' },
-  mei: { initials: 'MS', name: 'Mei', tone: 'lime' },
-  arjun: { initials: 'AK', name: 'Arjun', tone: 'ink' },
+  vikash: { initials: 'VK', name: 'Vikash', tone: 'peach' },
+  kumud: { initials: 'KS', name: 'Kumud S', fullName: 'Kumud Sundari', tone: 'lavender' },
+  supriya: { initials: 'SU', name: 'Supriya', tone: 'lime' },
+  anitya: { initials: 'AN', name: 'Anitya', tone: 'ink' },
+  laxmi: { initials: 'LA', name: 'Laxmi', tone: 'peach' },
 } satisfies Record<string, Person>;
 
 export const COLLAGE = {
-  file: { name: 'launch-sync.txt', meta: '64 lines · 4 speakers' },
-  meeting: 'Launch sync',
+  file: { name: 'sprint-review.txt', meta: '64 lines · 4 speakers' },
+  meeting: 'Sprint review',
   date: 'Fri 11 Dec',
   readCaption: 'Every line keeps its number',
   lines: [
-    { n: 'L13', text: 'Copy is the only blocker.', tone: 'plain' },
-    { n: 'L14', text: 'Pricing ships Friday the 18th.', tone: 'lime' },
-    { n: 'L15', text: 'I’ll write the copy by Tuesday.', tone: 'lavender' },
-    { n: 'L16', text: 'I’ll review it by Wednesday.', tone: 'lavender' },
+    { n: 'L13', text: 'API work is the only blocker.', tone: 'plain' },
+    { n: 'L14', text: 'Release ships Friday the 18th.', tone: 'lime' },
+    { n: 'L15', text: 'I’ll finish the checklist by Tue.', tone: 'lavender' },
+    { n: 'L16', text: 'I’ll verify billing by Wed.', tone: 'lavender' },
   ],
   foundTitle: '4 items found',
   found: [
     { type: 'Decision', text: 'Ships 18 Dec', line: 'L14' },
-    { type: 'Action', text: 'Mei · write copy', line: 'L15' },
-    { type: 'Action', text: 'Arjun · review', line: 'L16' },
-    { type: 'Decision', text: 'Emails → Jan', line: 'L17' },
+    { type: 'Action', text: 'Vikash · checklist', line: 'L15' },
+    { type: 'Action', text: 'Kumud · verify', line: 'L16' },
+    { type: 'Decision', text: 'Reports → Jan', line: 'L17' },
   ],
   foundFooter: 'Each one checked against its line',
-  task: { title: 'Write the pricing copy', owner: 'Mei', due: 'Due Tue 15', source: 'From Launch sync · L15' },
+  task: {
+    title: 'Finish release checklist',
+    owner: 'Vikash',
+    due: 'Due Tue 15',
+    source: 'From Sprint review · L15',
+  },
   taskStatus: 'Now a team task',
   moreToReview: '1 more to review',
 } as const;
@@ -104,7 +115,7 @@ export const HOW = {
   titleEm: 'what’s next.',
   lead: 'Four steps, and a person signs off on the one that matters. Pick a step to see what it looks like.',
   reviewNote: 'Nothing becomes a task until a person approves it.',
-  approvedNote: 'Task created · assigned to Arjun',
+  approvedNote: 'Task created · assigned to Anitya',
 } as const;
 
 export const FEATURES = {
@@ -131,9 +142,9 @@ export const FEATURES = {
     titleStart: 'Said in the meeting. ',
     titleEm: 'Tracked after it.',
     body: 'When you approve an action item, it becomes a task on your team’s shared list, with an owner, a due date and a link back to the exact line someone said it.',
-    quote: '“I can write the copy by Tuesday if someone reviews it.”',
+    quote: '“I can finish the QA checklist by Tuesday if someone verifies billing.”',
     approveLabel: 'You approve it',
-    taskTitle: 'Write the pricing page copy',
+    taskTitle: 'Finish the release QA checklist',
   },
 } as const;
 
@@ -197,5 +208,4 @@ export const CTA = {
 
 export const FOOTER = {
   copyright: '© 2026',
-  credit: 'Designed and built by Vikash',
 } as const;

@@ -52,7 +52,7 @@ export function FeaturesBento() {
                 <Check size={13} strokeWidth={3.2} className="mp-draw" style={d(900)} />
               </span>
               <span className="flex-1 min-w-0 text-sm font-semibold text-ink truncate">
-                Write the pricing copy
+                Finish the release QA checklist
               </span>
               <StatusChip status="approved" />
             </div>
@@ -63,7 +63,7 @@ export function FeaturesBento() {
                 aria-hidden="true"
               />
               <span className="flex-1 min-w-0 text-sm font-semibold text-ink truncate">
-                Review the pricing copy
+                Verify the billing flow
               </span>
               <StatusChip status="proposed" />
             </div>
@@ -75,7 +75,7 @@ export function FeaturesBento() {
               />
               <span className="flex-1 min-w-0 text-sm font-semibold text-muted truncate">
                 <span className="mp-strike" style={strike(undefined, 1150)}>
-                  Annual-plan discount
+                  Legacy export script
                 </span>
               </span>
               <StatusChip status="dismissed" />
@@ -121,19 +121,19 @@ export function FeaturesBento() {
               className="mp-pop absolute left-0 top-3.5 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-[13px] py-[7px] text-[13px] leading-none text-white"
               style={d(800)}
             >
-              When does pricing ship?
+              When does the release ship?
             </span>
             <span
               className="mp-pop absolute right-0 top-24 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-3 py-1.5 font-mono text-xs leading-none text-lime"
               style={d(1000)}
             >
-              Launch sync · L14
+              Sprint review · L14
             </span>
             <span
               className="mp-pop absolute left-[8%] bottom-1.5 rounded-full bg-white/10 border border-white/[.22] backdrop-blur-[8px] whitespace-nowrap px-3 py-1.5 font-mono text-xs leading-none text-lavender"
               style={d(1200)}
             >
-              Planning · L52
+              Weekly sync · L52
             </span>
           </div>
         </article>
@@ -241,10 +241,10 @@ export function FeaturesBento() {
                 <span className="text-[11px] font-bold uppercase tracking-[0.05em] text-muted">
                   In the meeting
                 </span>
-                <span className="font-mono text-[11px] text-ink-2">Launch sync · L15</span>
+                <span className="font-mono text-[11px] text-ink-2">Sprint review · L15</span>
               </div>
               <p className="mt-2.5 flex gap-2.5 items-start">
-                <Avatar person={PEOPLE.mei} size={28} />
+                <Avatar person={PEOPLE.supriya} size={28} />
                 <span className="font-serif italic text-[21px] leading-[1.25] text-ink">
                   {FEATURES.tasks.quote}
                 </span>
@@ -283,8 +283,8 @@ export function FeaturesBento() {
                     Owner
                   </span>
                   <span className="mt-[5px] flex items-center gap-1.5 text-[13px] font-semibold text-ink">
-                    <Avatar person={PEOPLE.mei} size={20} />
-                    <span>{PEOPLE.mei.name}</span>
+                    <Avatar person={PEOPLE.supriya} size={20} />
+                    <span>{PEOPLE.supriya.name}</span>
                   </span>
                 </div>
                 <div>

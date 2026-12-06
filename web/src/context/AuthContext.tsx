@@ -61,8 +61,8 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
         const token = await apiClient.refreshSession();
         if (token) {
           apiClient.setAccessToken(token);
-          setAccessToken(token);
           const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
+          setAccessToken(token);
           setUser(profile.user);
           setTeam(profile.team);
           setRole(profile.role);
@@ -77,27 +77,31 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     restoreSession();
   }, [clearAuth]);
 
+  const completeAuth = useCallback(
+    async (data: AuthResponse): Promise<void> => {
+      apiClient.setAccessToken(data.accessToken);
+      try {
+        const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
+        setAccessToken(data.accessToken);
+        setUser(profile.user);
+        setTeam(profile.team);
+        setRole(profile.role);
+      } catch (err) {
+        clearAuth();
+        throw err;
+      }
+    },
+    [clearAuth],
+  );
+
   const login = async (credentials: LoginCredentials): Promise<void> => {
     const data = await apiClient.post<AuthResponse>('/api/v1/auth/login', credentials);
-    apiClient.setAccessToken(data.accessToken);
-    setAccessToken(data.accessToken);
-    setUser(data.user);
-    // Source of truth for team membership is /api/v1/auth/me
-    const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
-    setUser(profile.user);
-    setTeam(profile.team);
-    setRole(profile.role);
+    await completeAuth(data);
   };
 
   const register = async (credentials: RegisterCredentials): Promise<void> => {
     const data = await apiClient.post<AuthResponse>('/api/v1/auth/register', credentials);
-    apiClient.setAccessToken(data.accessToken);
-    setAccessToken(data.accessToken);
-    setUser(data.user);
-    const profile = await apiClient.get<UserProfileResponse>('/api/v1/auth/me');
-    setUser(profile.user);
-    setTeam(profile.team);
-    setRole(profile.role);
+    await completeAuth(data);
   };
 
   const logout = async (): Promise<void> => {

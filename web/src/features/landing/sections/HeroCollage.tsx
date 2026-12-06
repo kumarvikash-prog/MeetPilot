@@ -17,7 +17,7 @@ export function HeroCollage() {
   return (
     <div
       role="img"
-      aria-label="How one meeting becomes work. Step 1, upload the Launch sync transcript. Step 2, MeetPilot reads it line by line. Step 3, it finds two decisions and two actions, each tied to its line. Step 4, you approve an action and it becomes a task for Mei, due Tuesday 15 December."
+      aria-label="How one meeting becomes work. Step 1, upload the Sprint review transcript. Step 2, MeetPilot reads it line by line. Step 3, it finds two decisions and two actions, each tied to its line. Step 4, you approve an action and it becomes a task for Vikash, due Tuesday 15 December."
       className="flex-[1.05_1_480px] min-w-0 grid grid-cols-2 gap-3.5"
     >
       {/* 01 · Upload */}
@@ -55,7 +55,7 @@ export function HeroCollage() {
 
         <span className="flex flex-wrap items-center gap-2.5 mt-auto">
           <AvatarStack
-            people={[PEOPLE.priya, PEOPLE.daniel, PEOPLE.mei, PEOPLE.arjun]}
+            people={[PEOPLE.vikash, PEOPLE.kumud, PEOPLE.supriya, PEOPLE.anitya]}
             size={30}
           />
           <span className="text-xs text-muted">{COLLAGE.date}</span>
@@ -165,7 +165,7 @@ export function HeroCollage() {
           </span>
 
           <span className="flex items-center gap-1.5 flex-wrap">
-            <Avatar person={PEOPLE.mei} size={22} />
+            <Avatar person={PEOPLE.vikash} size={22} />
             <span className="text-xs font-medium text-ink">{COLLAGE.task.owner}</span>
             <span className="text-[10px] font-bold leading-none bg-peach text-peach-ink rounded-full px-[7px] py-[3px]">
               {COLLAGE.task.due}

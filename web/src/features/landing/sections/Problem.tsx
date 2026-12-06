@@ -33,7 +33,7 @@ export function Problem() {
         <article className="mp-lift rounded-[28px] bg-white p-[30px] min-h-[320px] flex flex-col justify-between gap-8 shadow-tile min-w-0">
           <div className="flex flex-col gap-2.5 items-start">
             <span className="inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm max-w-full">
-              <Avatar person={PEOPLE.priya} size={26} />
+              <Avatar person={PEOPLE.vikash} size={26} />
               <span className="mp-strike" style={strike('#A1A1AC', 900)}>
                 “We agreed on the 18th, right?”
               </span>
@@ -42,7 +42,7 @@ export function Problem() {
               className="mp-slide-r inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm ml-8 max-w-[calc(100%-2rem)]"
               style={d(1150)}
             >
-              <Avatar person={PEOPLE.daniel} size={26} />
+              <Avatar person={PEOPLE.kumud} size={26} />
               <span>“I thought it was the 22nd.”</span>
             </span>
           </div>
@@ -62,7 +62,7 @@ export function Problem() {
               className="mp-slide inline-flex items-center gap-2 rounded-full bg-white/[.08] border border-white/[.16] text-[#E6E6EE] py-[5px] pl-[5px] pr-3.5 text-sm ml-10 max-w-[calc(100%-2.5rem)]"
               style={d(700)}
             >
-              <Avatar person={PEOPLE.arjun} size={26} className="border border-white/20" />
+              <Avatar person={PEOPLE.anitya} size={26} className="border border-white/20" />
               <span>“Someone should look into that.”</span>
             </span>
             <span
@@ -88,7 +88,7 @@ export function Problem() {
               className="mp-slide inline-flex items-center gap-2 rounded-full bg-ground text-ink-2 py-[5px] pl-[5px] pr-3.5 text-sm max-w-full"
               style={d(800)}
             >
-              <Avatar person={{ ...PEOPLE.mei, tone: 'ink' }} size={26} />
+              <Avatar person={{ ...PEOPLE.laxmi, tone: 'ink' }} size={26} />
               <span>“Didn’t we already decide this?”</span>
             </span>
             <span

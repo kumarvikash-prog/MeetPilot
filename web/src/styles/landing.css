@@ -113,7 +113,8 @@
 @media (prefers-reduced-motion: reduce) {
   .mp-btn,
   .mp-btn:hover,
-  .mp-btn .mp-arrow {
+  .mp-btn .mp-arrow,
+  .mp-btn:hover .mp-arrow {
     transition: none;
     transform: none;
   }

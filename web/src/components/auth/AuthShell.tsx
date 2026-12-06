@@ -17,7 +17,13 @@ interface AuthShellProps {
   hideShowcase?: boolean;
 }
 
-const ALL_PEOPLE = [PEOPLE.priya, PEOPLE.daniel, PEOPLE.mei, PEOPLE.arjun] as const;
+const ALL_PEOPLE = [
+  PEOPLE.vikash,
+  PEOPLE.kumud,
+  PEOPLE.supriya,
+  PEOPLE.anitya,
+  PEOPLE.laxmi,
+] as const;
 
 function AuthShowcase({ variant }: { variant: AuthShowcaseVariant }) {
   return (
@@ -62,7 +68,7 @@ function AuthShowcase({ variant }: { variant: AuthShowcaseVariant }) {
           <div className="flex flex-wrap items-center justify-between gap-3 pt-0.5">
             <div className="flex items-center gap-2.5">
               <AvatarStack people={ALL_PEOPLE} size={26} />
-              <CitationPill tone="lime">Launch sync · L14</CitationPill>
+              <CitationPill tone="lime">Sprint review · L14</CitationPill>
             </div>
             <StatusChip status="approved" />
           </div>

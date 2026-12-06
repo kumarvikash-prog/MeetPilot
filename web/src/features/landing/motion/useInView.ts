@@ -8,7 +8,7 @@ export function prefersReducedMotion(): boolean {
   );
 }
 
-/** True once the element has been >=12% visible. Never goes back to false. */
+/** True once >=12% visible; resets only after completely leaving the viewport. */
 export function useInView<T extends Element>(): [RefObject<T>, boolean] {
   const ref = useRef<T>(null);
   const [inView, setInView] = useState(false);
@@ -20,17 +20,31 @@ export function useInView<T extends Element>(): [RefObject<T>, boolean] {
       setInView(true);
       return;
     }
-    const io = new IntersectionObserver(
+
+    const enterObserver = new IntersectionObserver(
       (entries) => {
         if (entries.some((e) => e.isIntersecting)) {
           setInView(true);
-          io.disconnect();
         }
       },
       { threshold: 0.12, rootMargin: '0px 0px -8% 0px' },
     );
-    io.observe(el);
-    return () => io.disconnect();
+
+    const exitObserver = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => !e.isIntersecting)) {
+          setInView(false);
+        }
+      },
+      { threshold: 0 },
+    );
+
+    enterObserver.observe(el);
+    exitObserver.observe(el);
+    return () => {
+      enterObserver.disconnect();
+      exitObserver.disconnect();
+    };
   }, []);
 
   return [ref, inView];

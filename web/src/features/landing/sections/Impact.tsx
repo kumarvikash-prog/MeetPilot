@@ -66,7 +66,7 @@ export function Impact() {
               style={d(950)}
             >
               <div className="flex justify-between items-center gap-2">
-                <span className="text-sm font-semibold">Summary · Launch sync</span>
+                <span className="text-sm font-semibold">Summary · Sprint review</span>
                 <StatusChip status="ready" />
               </div>
 
@@ -74,14 +74,20 @@ export function Impact() {
                 className="mp-stagger mt-3 pl-[18px] list-disc text-[13px] leading-[1.7] text-ink-2"
                 style={sd(1200, 120)}
               >
-                <li>Pricing page ships Friday 18 Dec.</li>
-                <li>Mei writes the copy; Arjun reviews it.</li>
-                <li>Onboarding emails move to January.</li>
+                <li>Release v2.4 ships Friday 18 Dec.</li>
+                <li>Supriya handles QA; Anitya verifies billing.</li>
+                <li>Client reports move to January.</li>
               </ul>
 
               <div className="mt-3.5 pt-3 border-t border-line-3 flex items-center gap-2.5">
                 <AvatarStack
-                  people={[PEOPLE.priya, PEOPLE.daniel, PEOPLE.mei, PEOPLE.arjun]}
+                  people={[
+                    PEOPLE.vikash,
+                    PEOPLE.kumud,
+                    PEOPLE.supriya,
+                    PEOPLE.anitya,
+                    PEOPLE.laxmi,
+                  ]}
                   size={24}
                   overlapClassName="-ml-[7px]"
                   className="mp-stagger-pop"
@@ -112,10 +118,10 @@ export function Impact() {
                 style={d(1150)}
               >
                 <span className="block font-serif italic text-[19px] leading-[1.3] text-white">
-                  “I’ll review it by Wednesday.”
+                  “I’ll verify billing by Wednesday.”
                 </span>
                 <span className="block mt-2 font-mono text-[11px] text-night-muted">
-                  Arjun · L16
+                  Anitya · L16
                 </span>
               </div>
 
@@ -130,10 +136,10 @@ export function Impact() {
                 className="mp-slide-r flex-[1_1_180px] min-w-0 rounded-[22px] bg-white text-ink px-4 py-3.5"
                 style={d(1650)}
               >
-                <span className="block text-sm font-semibold">Review the pricing copy</span>
+                <span className="block text-sm font-semibold">Verify the billing flow</span>
                 <span className="mt-2.5 flex items-center gap-1.5 flex-wrap">
-                  <Avatar person={PEOPLE.arjun} size={22} />
-                  <span className="text-xs font-semibold">Arjun</span>
+                  <Avatar person={PEOPLE.anitya} size={22} />
+                  <span className="text-xs font-semibold">Anitya</span>
                   <span className="text-[10px] font-bold leading-none rounded-full px-[7px] py-[3px] bg-peach text-peach-ink">
                     Due Wed 16
                   </span>
@@ -163,7 +169,7 @@ export function Impact() {
               >
                 <Search size={16} strokeWidth={2.2} className="text-muted shrink-0" />
                 <span className="mp-type flex-1 min-w-0 text-sm truncate" style={d(1500)}>
-                  When does the pricing page ship?
+                  When does the v2.4 release ship?
                 </span>
                 <span
                   className="mp-pop w-[38px] h-[38px] rounded-full bg-violet inline-flex items-center justify-center shrink-0 text-white"
@@ -181,10 +187,10 @@ export function Impact() {
                   Friday 18 December.
                 </span>
                 <span className="block mt-1 text-[13px] text-night-text">
-                  Agreed by Priya and Daniel in the Launch sync.
+                  Agreed by Vikash and Kumud S in Sprint review.
                 </span>
                 <CitationPill tone="lime" className="mp-pop mt-2.5 py-1" style={d(3000)}>
-                  Launch sync · L14
+                  Sprint review · L14
                 </CitationPill>
               </div>
             </div>
@@ -211,7 +217,7 @@ export function Impact() {
             >
               <div className="flex gap-3 px-4 py-3 pr-28 text-[13px] text-muted">
                 <span className="font-mono text-[11px] shrink-0">L13</span>
-                <span>Design is done. Copy is the only thing blocking it.</span>
+                <span>Backend fixes are done. QA sign-off is the only blocker.</span>
               </div>
 
               <div
@@ -220,14 +226,14 @@ export function Impact() {
               >
                 <span className="font-mono text-[11px] text-lime-ink pt-0.5 shrink-0">L14</span>
                 <span className="flex-1 min-w-0">
-                  <strong className="font-semibold">Priya:</strong> Then let’s lock it: the
-                  pricing page ships Friday the 18th.
+                  <strong className="font-semibold">Vikash:</strong> Then let’s lock it: the
+                  v2.4 release ships Friday the 18th.
                 </span>
               </div>
 
               <div className="flex gap-3 px-4 py-3 text-[13px] text-muted">
                 <span className="font-mono text-[11px] shrink-0">L15</span>
-                <span>I can write the copy by Tuesday…</span>
+                <span>I can finish the QA checklist by Tuesday…</span>
               </div>
 
               <span

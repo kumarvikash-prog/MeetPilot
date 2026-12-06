@@ -32,7 +32,7 @@ export function Avatar({ person, size = 30, ring = false, className = '' }: Avat
   return (
     <span
       className={`inline-flex items-center justify-center rounded-full font-bold leading-none select-none shrink-0 ${SIZE_CLASSES[size]} ${TONE_CLASSES[person.tone]} ${ring ? 'border-2 border-white' : ''} ${className}`.trim()}
-      title={person.name}
+      title={person.fullName ?? person.name}
     >
       {person.initials}
     </span>

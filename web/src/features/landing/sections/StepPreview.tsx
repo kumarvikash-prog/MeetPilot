@@ -37,7 +37,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
 
         <div className="mt-3.5 rounded-2xl bg-white px-4 py-3.5">
           <div className="flex justify-between items-center gap-2 text-sm">
-            <span className="font-semibold text-ink truncate">launch-sync.txt</span>
+            <span className="font-semibold text-ink truncate">sprint-review.txt</span>
             <span className="text-muted shrink-0">64 lines</span>
           </div>
           <div className="mt-2.5 h-2 rounded-full bg-violet-soft overflow-hidden">
@@ -61,7 +61,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
     return (
       <div>
         <div className="flex justify-between items-center gap-3">
-          <span className="text-[17px] font-semibold text-ink">Launch sync</span>
+          <span className="text-[17px] font-semibold text-ink">Sprint review</span>
           <span className="rounded-full bg-lime-soft text-lime-ink text-xs font-semibold px-[11px] py-1.5 leading-none shrink-0">
             Checked ✓
           </span>
@@ -71,7 +71,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
           <div className="flex gap-3 px-3.5 py-[11px]">
             <span className="font-mono text-[11px] text-muted pt-0.5 shrink-0">L13</span>
             <span className="text-sm leading-[1.5] text-ink-2">
-              Design is done. Copy is the only thing blocking it.
+              Backend fixes are done. QA sign-off is the only blocker.
             </span>
           </div>
           <div
@@ -80,7 +80,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
           >
             <span className="font-mono text-[11px] text-lime-ink pt-0.5 shrink-0">L14</span>
             <span className="text-sm leading-[1.5] text-ink">
-              Then let’s lock it: the pricing page ships Friday the 18th.
+              Then let’s lock it: the v2.4 release ships Friday the 18th.
             </span>
           </div>
           <div
@@ -89,7 +89,7 @@ export function StepPreview({ step, approved, onApprove }: Props) {
           >
             <span className="font-mono text-[11px] text-lavender-ink pt-0.5 shrink-0">L15</span>
             <span className="text-sm leading-[1.5] text-ink">
-              I can write the copy by Tuesday if someone reviews it.
+              I can finish the QA checklist by Tuesday if someone verifies billing.
             </span>
           </div>
         </div>
@@ -123,24 +123,24 @@ export function StepPreview({ step, approved, onApprove }: Props) {
         </div>
 
         <div className="mt-4 rounded-2xl bg-white px-4 py-3.5 flex items-center gap-3">
-          <Avatar person={PEOPLE.mei} size={36} />
+          <Avatar person={PEOPLE.supriya} size={36} />
           <span className="flex-1 min-w-0">
             <span className="block font-semibold text-sm text-ink">
-              Write the pricing page copy
+              Finish the release QA checklist
             </span>
-            <span className="block text-xs text-muted mt-0.5">Mei · Tue 15 Dec · L15</span>
+            <span className="block text-xs text-muted mt-0.5">Supriya · Tue 15 Dec · L15</span>
           </span>
           <StatusChip status="approved" />
         </div>
 
         <div className="mt-2.5 rounded-2xl bg-white px-4 py-3.5">
           <div className="flex items-center gap-3">
-            <Avatar person={PEOPLE.arjun} size={36} />
+            <Avatar person={PEOPLE.anitya} size={36} />
             <span className="flex-1 min-w-0">
               <span className="block font-semibold text-sm text-ink">
-                Review the pricing copy
+                Verify the billing flow
               </span>
-              <span className="block text-xs text-muted mt-0.5">Arjun · Wed 16 Dec · L16</span>
+              <span className="block text-xs text-muted mt-0.5">Anitya · Wed 16 Dec · L16</span>
             </span>
             <StatusChip
               status={approved ? 'approved' : 'proposed'}
@@ -189,18 +189,18 @@ export function StepPreview({ step, approved, onApprove }: Props) {
       </div>
 
       <div className="mt-4 ml-auto max-w-[85%] bg-ink text-white px-4 py-3 rounded-[20px_20px_6px_20px] text-sm leading-[1.5]">
-        When did we decide to push the onboarding emails?
+        When did we decide to move the client reports?
       </div>
 
       <div
         className="mp-now-rise mt-2.5 max-w-[94%] bg-white px-4 py-3.5 rounded-[20px_20px_20px_6px] text-sm leading-[1.6] text-ink"
         style={d(350)}
       >
-        In the <strong className="font-semibold">Launch sync on 11 Dec</strong>, Priya moved the
-        onboarding emails to January so the team could finish the pricing page first.
+        In the <strong className="font-semibold">Sprint review on 11 Dec</strong>, Vikash and Laxmi
+        moved the client reports to January so the team could finish the v2.4 release first.
         <div className="mp-now-stagger mt-2.5 flex flex-wrap gap-1.5" style={sd(700, 80)}>
-          <CitationPill tone="lime">Launch sync · L17</CitationPill>
-          <CitationPill tone="violet">Weekly planning · L52</CitationPill>
+          <CitationPill tone="lime">Sprint review · L17</CitationPill>
+          <CitationPill tone="violet">Weekly sync · L52</CitationPill>
         </div>
       </div>
     </div>

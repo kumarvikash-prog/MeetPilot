@@ -59,9 +59,9 @@ export function Trust() {
                 <span className="w-2 h-2 rounded-full bg-pill-line" />
               </span>
 
-              <p className="mt-3.5 text-sm font-semibold text-ink">Draft summary · Launch sync</p>
+              <p className="mt-3.5 text-sm font-semibold text-ink">Draft summary · Sprint review</p>
               <p className="mt-2.5 text-[13px] leading-[1.8] text-ink-2">
-                The team agreed the pricing page ships on{' '}
+                The team agreed the v2.4 release ships on{' '}
                 <span
                   className="mp-strike bg-peach px-[3px] py-px rounded"
                   style={strike('#6B3300', 1000)}
@@ -74,7 +74,7 @@ export function Trust() {
                 >
                   Fixed: Fri 18 Dec
                 </span>
-                . Mei will write the copy and Arjun will review it.
+                . Supriya will finish QA and Anitya will verify it.
               </p>
 
               <span className="block h-2 w-[90%] rounded-full bg-line mt-3.5" />
@@ -89,7 +89,7 @@ export function Trust() {
                 ! Mismatch found
               </span>
               <p className="mt-3 text-[15px] font-semibold leading-[1.4] text-ink">
-                Draft said the pricing page ships on the 22nd
+                Draft said the v2.4 release ships on the 22nd
               </p>
 
               <div className="mp-rv mt-3 rounded-[14px] bg-surface-2 px-3.5 py-3" style={d(1150)}>
@@ -104,7 +104,7 @@ export function Trust() {
                 </p>
                 <p className="mt-1.5 text-xs leading-[1.55] text-ink-2">
                   Transcript <span className="font-mono font-semibold text-ink">L14</span> says
-                  “the pricing page ships Friday the 18th.” Corrected before review.
+                  “the v2.4 release ships Friday the 18th.” Corrected before review.
                 </p>
               </div>
             </div>
@@ -121,9 +121,9 @@ export function Trust() {
 
           <div aria-hidden="true" className="mp-fade mp-peek mt-auto pt-7">
             <div className="bg-surface-2 border border-line-2 rounded-t-[20px] p-4 pb-12">
-              <p className="text-xs text-muted">When do onboarding emails go out?</p>
+              <p className="text-xs text-muted">When do client reports go out?</p>
               <p className="mt-2 text-[15px] font-semibold leading-[1.45] text-ink">
-                In January. Priya moved them in the Launch sync.
+                In January. Laxmi moved them in the Sprint review.
               </p>
 
               <div className="mp-stagger-slide mt-3 flex flex-col gap-1.5" style={sd(800, 120)}>
@@ -131,13 +131,13 @@ export function Trust() {
                   <CitationPill tone="lime" className="px-[7px] py-0.5">
                     L17
                   </CitationPill>
-                  <span>Launch sync · 11 Dec</span>
+                  <span>Sprint review · 11 Dec</span>
                 </span>
                 <span className="flex items-center gap-2 rounded-xl bg-white px-2.5 py-2 text-xs text-ink">
                   <CitationPill tone="violet" className="px-[7px] py-0.5">
                     L52
                   </CitationPill>
-                  <span>Weekly planning · 3 Dec</span>
+                  <span>Weekly sync · 3 Dec</span>
                 </span>
               </div>
             </div>
@@ -155,9 +155,9 @@ export function Trust() {
           <div aria-hidden="true" className="mp-fade mp-peek mt-auto pt-7">
             <div className="bg-white border border-line-2 rounded-t-[20px] px-4 pt-3.5 pb-11 shadow-tile">
               <div className="flex items-center gap-2.5">
-                <Avatar person={PEOPLE.arjun} size={26} />
+                <Avatar person={PEOPLE.anitya} size={26} />
                 <span className="flex-1 min-w-0 text-sm font-semibold text-ink truncate">
-                  Review the pricing copy
+                  Verify the billing flow
                 </span>
                 <span className="text-[11px] font-semibold text-violet whitespace-nowrap">
                   Source ↗
@@ -169,10 +169,10 @@ export function Trust() {
                 style={d(850)}
               >
                 <span className="font-mono text-[11px] font-semibold text-lavender-ink">
-                  L16 · Arjun
+                  L16 · Anitya
                 </span>
                 <br />
-                “I’ll review it. I can turn it around by Wednesday.”
+                “I’ll test billing. I can turn it around by Wednesday.”
               </div>
             </div>
           </div>
@@ -192,24 +192,24 @@ export function Trust() {
               style={sd(700, 100)}
             >
               <span className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-[9px] text-[13px] font-semibold text-ink">
-                <Avatar person={PEOPLE.priya} size={24} />
-                <span>Priya</span>
+                <Avatar person={PEOPLE.vikash} size={24} />
+                <span>Vikash</span>
                 <span className="ml-auto rounded-full bg-ink text-white text-[11px] font-bold leading-none px-2 py-[3px]">
                   Owner
                 </span>
               </span>
 
               <span className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-[9px] text-[13px] font-semibold text-ink">
-                <Avatar person={PEOPLE.daniel} size={24} />
-                <span>Daniel</span>
+                <Avatar person={PEOPLE.kumud} size={24} />
+                <span>Kumud Sundari</span>
                 <span className="ml-auto rounded-full bg-ground text-ink-2 text-[11px] font-bold leading-none px-2 py-[3px]">
                   Member
                 </span>
               </span>
 
               <span className="flex items-center gap-2.5 rounded-xl bg-white px-3 py-[9px] text-[13px] font-semibold text-ink">
-                <Avatar person={PEOPLE.mei} size={24} />
-                <span>Mei</span>
+                <Avatar person={PEOPLE.supriya} size={24} />
+                <span>Supriya</span>
                 <span className="ml-auto rounded-full bg-ground text-ink-2 text-[11px] font-bold leading-none px-2 py-[3px]">
                   Member
                 </span>
@@ -240,7 +240,7 @@ export function Trust() {
                 <span className="font-mono text-[10px] font-semibold leading-none rounded-md px-1.5 py-[3px] bg-violet-soft text-violet-ink shrink-0">
                   TXT
                 </span>
-                <span className="truncate min-w-0">launch-sync.txt</span>
+                <span className="truncate min-w-0">sprint-review.txt</span>
                 <StatusChip status="ready" className="ml-auto" />
               </span>
 
@@ -248,7 +248,7 @@ export function Trust() {
                 <span className="font-mono text-[10px] font-semibold leading-none rounded-md px-1.5 py-[3px] bg-peach text-peach-ink shrink-0">
                   PDF
                 </span>
-                <span className="truncate min-w-0">design-review.pdf</span>
+                <span className="truncate min-w-0">client-handoff.pdf</span>
                 <StatusChip status="ready" className="ml-auto" />
               </span>
 
@@ -256,7 +256,7 @@ export function Trust() {
                 <span className="font-mono text-[10px] font-semibold leading-none rounded-md px-1.5 py-[3px] bg-violet-soft text-violet-ink shrink-0">
                   TXT
                 </span>
-                <span className="truncate min-w-0">weekly-planning.txt</span>
+                <span className="truncate min-w-0">weekly-sync.txt</span>
                 <StatusChip status="analysing" className="ml-auto mp-shimmer" style={d(1500)} />
               </span>
 
