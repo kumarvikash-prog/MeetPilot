@@ -2,7 +2,79 @@
 
 **Turn meeting transcripts into verified decisions, human-approved tasks, and cited answers.**
 
-MeetPilot is an AI-powered meeting intelligence and team task workspace. Upload a meeting transcript (`.txt`), review AI-extracted summaries, decisions, and proposed action items backed by direct transcript quotes, approve the ones you want into tracked team tasks, and ask plain-English questions across your completed meetings, it with verifiable citations and strictly private question history.
+MeetPilot is an AI-powered meeting intelligence and team task workspace. Upload a meeting transcript (`.txt`), review AI-extracted summaries, decisions, and proposed action items backed by direct transcript quotes, approve the ones you want into tracked team tasks, and ask plain-English questions across your completed meetings with verifiable citations and strictly private question history.
+
+---
+
+## Architecture (Two-Service Microservice Design)
+
+MeetPilot separates user/data management from AI processing using a **two-service microservice architecture**:
+
+1. **Core Backend Service (`api/` — Node.js + Express + TypeScript):**
+   - Serves the React frontend in production and owns all business logic: authentication, team isolation, permission checks, task management, file uploads, background jobs, **Neon PostgreSQL (`pgvector`)**, and private **Cloudflare R2** file storage.
+2. **Stateless AI Service (`ai/` — Python + FastAPI + LangChain & LangGraph):**
+   - Focuses purely on AI work with **Google Gemini**: summarizing transcripts, checking quotes against source text, splitting transcripts into vectors, and generating cited answers. It holds **no database credentials and no R2 access**, and never tracks users or teams.
+
+### How Both Services Talk Safely (`X-AI-Key`)
+
+- **Browser → Express Only:** Browsers never talk to FastAPI directly. Users authenticate with Express using a short-lived JWT access token (`Authorization: Bearer`) and an `HttpOnly` refresh cookie.
+- **Express → FastAPI via Shared Service Key:** Whenever Express needs AI analysis or search embeddings (`/analyze`, `/embed`, `/embed-query`, `/answer`), it sends text to FastAPI with the **`X-AI-Key`** HTTP header matching `AI_SERVICE_KEY` configured in both services.
+- **Verification & Data Ownership:** FastAPI checks `X-AI-Key` in constant time on every route (except `/health`) and returns structured JSON back to Express—leaving Express solely responsible for team access control and saving results to Postgres.
+
+---
+
+## Application Flowcharts
+
+### 1. How the System Connects
+
+```mermaid
+flowchart TD
+    U["Web App (React)\nWhat the user sees & clicks"]:::web
+    API["Main Backend (Express API)\nHandles login, teams, uploads, tasks & permissions"]:::core
+
+    DB[("Database (Neon PostgreSQL)\nSaves users, tasks & searchable text")]:::data
+    AI["AI Service (FastAPI)\nReads transcripts & writes answers"]:::ai
+    R2[("File Storage (Cloudflare R2)\nKeeps uploaded .txt files private")]:::data
+
+    LLM["Google Gemini AI\nSummarizes meetings & searches passages"]:::llm
+
+    U -->|"Sends requests securely"| API
+    API -->|"Reads & saves data"| DB
+    API -->|"Sends text for AI analysis"| AI
+    API -->|"Saves original files"| R2
+    AI -->|"Calls AI models"| LLM
+
+    classDef web fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+    classDef core fill:#5B3FD9,stroke:#3A22A6,stroke-width:2px,color:#FFFFFF
+    classDef ai fill:#ECE8FD,stroke:#5B3FD9,stroke-width:2px,color:#2A1A80
+    classDef data fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
+    classDef llm fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+```
+
+### 2. How a Meeting Flows Through MeetPilot
+
+```mermaid
+flowchart TD
+    A["1. Sign In & Join a Team\nCreate an account, start a team, or join via invite link"]:::auth
+    B["2. Upload & Process a Transcript\nUpload a .txt file -> AI writes summary & extracts items with quotes"]:::pipe
+
+    C["3A. Review & Turn Into Tasks\nCheck quotes -> Approve or edit items\nCreate team tasks for people"]:::review
+    D["3B. Ask Questions About Meetings\nAsk in plain English -> AI reads matched\npassages -> Answer with source links"]:::ask
+
+    E["4. Track Work & Revisit Past Answers\nWhole team tracks tasks (/tasks) · Only you see your Ask history (/ask)"]:::done
+
+    A --> B
+    B -->|"Ready for team review"| C
+    B -->|"Indexed for search"| D
+    C --> E
+    D --> E
+
+    classDef auth fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+    classDef pipe fill:#ECE8FD,stroke:#5B3FD9,stroke-width:2px,color:#2A1A80
+    classDef review fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
+    classDef ask fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+    classDef done fill:#E9F8C8,stroke:#65A30D,stroke-width:2px,color:#2F4200
+```
 
 ---
 
@@ -16,70 +88,15 @@ MeetPilot is an AI-powered meeting intelligence and team task workspace. Upload 
 
 ---
 
-## Application Flowcharts
+## Core Features
 
-### 1. System Architecture
-
-```mermaid
-flowchart TD
-    U["Browser SPA\nReact · Vite · Tailwind CSS"]:::web
-    API["Express API + Worker (api/)\nAuth · Teams · Tasks · Uploads · RAG SQL"]:::core
-
-    DB[("Neon PostgreSQL\n+ pgvector")]:::data
-    AI["FastAPI AI Service (ai/)\nLangChain · LangGraph · Stateless"]:::ai
-    R2[("Cloudflare R2\nPrivate Bucket")]:::data
-
-    LLM["Google Gemini\ngemini-2.5-flash & gemini-embedding-001"]:::llm
-
-    U -->|"HTTPS · Bearer JWT + HttpOnly Cookie"| API
-    API -->|"Drizzle ORM · Vectors"| DB
-    API -->|"X-AI-Key Header · JSON"| AI
-    API -->|"S3 SDK · Transcripts"| R2
-    AI -->|"Prompts + Embeddings"| LLM
-
-    classDef web fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
-    classDef core fill:#5B3FD9,stroke:#3A22A6,stroke-width:2px,color:#FFFFFF
-    classDef ai fill:#ECE8FD,stroke:#5B3FD9,stroke-width:2px,color:#2A1A80
-    classDef data fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
-    classDef llm fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
-```
-
-### 2. End-to-End User & Data Flow
-
-```mermaid
-flowchart TD
-    A["1. Auth & Team Setup\nArgon2id · 15m JWT + 30d Cookie · 1 Team or 48h Invite"]:::auth
-    B["2. Upload & AI Pipeline\n.txt <= 100k Tokens to R2 · LangGraph Verify + 1 Repair · 600t/1536d Embed"]:::pipe
-
-    C["3A. Human Review & Tasks\nInspect Verified vs Unverified Quotes · Approve or Edit · Idempotent Task"]:::review
-    D["3B. Ask Meetings (RAG)\nQuestion <= 500 chars · Top-8 pgvector >= 0.60 · Grounded Answer or Abstain"]:::ask
-
-    E["4. Tracked Workspace & Private History\nRole-Enforced Team Tasks (/tasks) · Owner-Isolated Snapshots (/ask/history)"]:::done
-
-    A --> B
-    B -->|"Completed Meeting"| C
-    B -->|"Indexed Chunks"| D
-    C --> E
-    D --> E
-
-    classDef auth fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
-    classDef pipe fill:#ECE8FD,stroke:#5B3FD9,stroke-width:2px,color:#2A1A80
-    classDef review fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
-    classDef ask fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
-    classDef done fill:#E9F8C8,stroke:#65A30D,stroke-width:2px,color:#2F4200
-```
-
----
-
-## What Is Built Today
-
-| Area | Implemented Capabilities |
+| Area | What It Does |
 | --- | --- |
-| **Auth & Security** | Email + password (Argon2id), short-lived 15-minute JWT access token stored in memory only, 30-day revocable `HttpOnly` refresh cookie, server-side authorization centralized in [api/src/permissions.ts](api/src/permissions.ts), Zod input validation, and rate limiting. |
-| **Teams & Invitations** | Single-team isolation, `Owner` and `Member` roles, 48-hour single-use bearer invite links (token hashes stored in DB), ownership transfer, empty-team replacement on invite accept, and empty-team deletion. |
-| **Meetings & AI Pipeline** | Private R2 transcript uploads (up to 5 MB / ~100,000 tokens), background job queue with explicit stage visibility (`Uploaded → Extracting → Analysing → Indexing → Completed`), deterministic quote verification with one bounded LangGraph repair pass, and automatic stage-aware **Retry**. |
-| **Review & Tasks** | Side-by-side meeting summary, key points, decisions, and action items with `Verified`/`Unverified` quote badges. Role-aware conversion (Owners can assign any member; Members can assign themselves) with idempotent task creation and full task CRUD (`/tasks`). |
-| **Ask Meetings & History** | Chat-style two-pane Ask workspace (`/ask`, `/ask/history/:id`) with collapsible private history sidebar, in-composer single-meeting vs. cross-meeting scope selector, compact expandable source citations linking directly to meetings, step-by-step thinking states, and individual history deletion. |
+| **Auth & Security** | Email + password login (hashed with Argon2id), short-lived in-memory access tokens + secure cookie session refresh, centralized team permission checks in [api/src/permissions.ts](api/src/permissions.ts), input validation, and rate limits. |
+| **Teams & Invitations** | One isolated workspace per user with `Owner` and `Member` roles, 48-hour single-use invite links, ownership transfer, empty-team replacement when accepting an invite, and empty-team deletion. |
+| **Meetings & AI Pipeline** | Private file uploads (`.txt` up to 5 MB / ~100,000 tokens), step-by-step live status (`Uploaded → Extracting → Analysing → Indexing → Completed`), automatic quote verification with one AI self-repair attempt, and a **Retry** button if any stage fails. |
+| **Review & Tasks** | Side-by-side summary, key points, decisions, and proposed action items marked `Verified` or `Unverified`. Teammates review and approve items into tracked tasks (`/tasks`) with role-aware assignment (Owners can assign anyone; Members assign themselves). |
+| **Ask Meetings & History** | Chat-style Ask workspace (`/ask`) where you can query all completed meetings or focus on one meeting, expand source quotes linking back to the meeting, see live step-by-step progress, and browse or delete your own private Q&A history (`/ask/history/:id`). |
 
 ---
 
