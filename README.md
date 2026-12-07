@@ -21,45 +21,52 @@ MeetPilot is an AI-powered meeting intelligence and team task workspace. Upload 
 ### 1. System Architecture
 
 ```mermaid
-flowchart LR
-    U["Browser (React + Vite + Tailwind)"] -->|"HTTPS · Bearer JWT + HttpOnly Cookie (/api/v1/auth)"| API["Express API + Worker (api/)"]
-    API -->|"Drizzle ORM · SQL + pgvector"| DB[("Neon PostgreSQL + pgvector")]
-    API -->|"S3 SDK · Private Bucket"| R2[("Cloudflare R2 (Original Transcripts)")]
-    API -->|"X-AI-Key Header · Stateless JSON"| AI["FastAPI AI Service (ai/)"]
-    AI -->|"LangChain + LangGraph"| LLM["Google Gemini (gemini-2.5-flash & gemini-embedding-001)"]
+flowchart TD
+    U["Browser SPA\nReact · Vite · Tailwind CSS"]:::web
+    API["Express API + Worker (api/)\nAuth · Teams · Tasks · Uploads · RAG SQL"]:::core
+
+    DB[("Neon PostgreSQL\n+ pgvector")]:::data
+    AI["FastAPI AI Service (ai/)\nLangChain · LangGraph · Stateless"]:::ai
+    R2[("Cloudflare R2\nPrivate Bucket")]:::data
+
+    LLM["Google Gemini\ngemini-2.5-flash & gemini-embedding-001"]:::llm
+
+    U -->|"HTTPS · Bearer JWT + HttpOnly Cookie"| API
+    API -->|"Drizzle ORM · Vectors"| DB
+    API -->|"X-AI-Key Header · JSON"| AI
+    API -->|"S3 SDK · Transcripts"| R2
+    AI -->|"Prompts + Embeddings"| LLM
+
+    classDef web fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+    classDef core fill:#5B3FD9,stroke:#3A22A6,stroke-width:2px,color:#FFFFFF
+    classDef ai fill:#ECE8FD,stroke:#5B3FD9,stroke-width:2px,color:#2A1A80
+    classDef data fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
+    classDef llm fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
 ```
 
 ### 2. End-to-End User & Data Flow
 
 ```mermaid
-flowchart LR
-    subgraph S1["1. Auth & Team"]
-        direction TB
-        A1["Register or Sign In (Argon2id)"] --> A2["15m JWT in Memory + 30d Cookie"]
-        A2 --> A3["Create Team or Join 48h Invite"]
-    end
+flowchart TD
+    A["1. Auth & Team Setup\nArgon2id · 15m JWT + 30d Cookie · 1 Team or 48h Invite"]:::auth
+    B["2. Upload & AI Pipeline\n.txt <= 100k Tokens to R2 · LangGraph Verify + 1 Repair · 600t/1536d Embed"]:::pipe
 
-    subgraph S2["2. Upload & AI Pipeline"]
-        direction TB
-        B1["Upload .txt (<= 100k Tokens) -> R2"] --> B2["Extract + LangGraph Verify & 1 Repair"]
-        B2 --> B3["600-Token Chunks + 1536d Embed -> Completed"]
-    end
+    C["3A. Human Review & Tasks\nInspect Verified vs Unverified Quotes · Approve or Edit · Idempotent Task"]:::review
+    D["3B. Ask Meetings (RAG)\nQuestion <= 500 chars · Top-8 pgvector >= 0.60 · Grounded Answer or Abstain"]:::ask
 
-    subgraph S3["3. Human Review & Tasks"]
-        direction TB
-        C1["Inspect Verified vs Unverified Quotes"] --> C2["Approve, Edit, or Reject Proposals"]
-        C2 --> C3["Convert to Team Task (Idempotent)"]
-    end
+    E["4. Tracked Workspace & Private History\nRole-Enforced Team Tasks (/tasks) · Owner-Isolated Snapshots (/ask/history)"]:::done
 
-    subgraph S4["4. Ask & Private History"]
-        direction TB
-        D1["Embed Query -> Top-8 pgvector (sim >= 0.60)"] --> D2["Grounded Answer or Abstain + Verify Citations"]
-        D2 --> D3["Save Private Snapshot to ask_history"]
-    end
+    A --> B
+    B -->|"Completed Meeting"| C
+    B -->|"Indexed Chunks"| D
+    C --> E
+    D --> E
 
-    A3 --> B1
-    B3 --> C1
-    B3 --> D1
+    classDef auth fill:#DBEAFE,stroke:#2563EB,stroke-width:2px,color:#1E3A8A
+    classDef pipe fill:#ECE8FD,stroke:#5B3FD9,stroke-width:2px,color:#2A1A80
+    classDef review fill:#D1FAE5,stroke:#059669,stroke-width:2px,color:#064E3B
+    classDef ask fill:#FEF3C7,stroke:#D97706,stroke-width:2px,color:#78350F
+    classDef done fill:#E9F8C8,stroke:#65A30D,stroke-width:2px,color:#2F4200
 ```
 
 ---
