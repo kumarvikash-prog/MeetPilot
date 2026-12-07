@@ -1,70 +1,140 @@
 # MeetPilot
 
-MeetPilot is an AI-powered meeting intelligence and task management platform. Everyone belongs to exactly one team and uploads meeting transcripts (TXT first, PDF later) to receive structured summaries, key points, decisions, and proposed action items with verifiable evidence quotes. Team members approve and convert action items into tracked tasks, and search across their team's meetings with grounded natural language Q&A, citations, and private history.
+**Turn meeting transcripts into verified decisions, human-approved tasks, and cited answers.**
 
-## Architecture
+MeetPilot is an AI-powered meeting intelligence and team task workspace. Upload a meeting transcript (`.txt`), review AI-extracted summaries, decisions, and proposed action items backed by direct transcript quotes, approve the ones you want into tracked team tasks, and ask plain-English questions across your completed meetings, it with verifiable citations and strictly private question history.
 
-```text
-Browser (React, served by Express — same origin)
-        │ HTTPS · Authorization: Bearer <JWT>  (+ HttpOnly refresh cookie on /auth)
-        ▼
-Express + TypeScript ──► Neon PostgreSQL + pgvector
-   │   (auth with JWT + refresh cookie, (all application data)
-   │    workspaces, tasks, uploads, 
-   │    job worker, SQL)
-   ├──► Cloudflare R2   (private bucket: original transcripts)
-   │
-   └──► FastAPI (AI only) ──► Gemini API
-        shared secret header; no database, no R2
+---
+
+## Core Design Principles
+
+- **One Team per Person:** Every user creates or joins one isolated workspace via a single-use, 48-hour invite link (`Owner` or `Member` roles). Teams never see each other's data.
+- **Human-in-the-Loop Action Items:** The AI **never** auto-creates tasks or auto-assigns people. Every extracted decision and action item carries a transcript quote (`Verified` vs `Unverified`), and a human explicitly approves or edits it before converting it into a task.
+- **Grounded Answers or Honest Abstention:** Ask Meetings answers strictly from indexed passages of `Completed` meetings and drops invalid citations. If the transcripts don't contain direct evidence, MeetPilot responds with `"Not enough evidence in your meetings."`
+- **Private Ask History:** Past questions and citation snapshots are saved exclusively for the person who asked them—even a team Owner gets `404` when trying to access a teammate's Ask history.
+- **Stateless AI Service:** Only Express touches Neon PostgreSQL and Cloudflare R2. FastAPI (`ai/`) holds no database or storage credentials and runs purely as an internal stateless AI service authenticated via `X-AI-Key`.
+
+---
+
+## Application Flowcharts
+
+### 1. System Architecture
+
+```mermaid
+flowchart LR
+    U["Browser (React + Vite + Tailwind)"] -->|"HTTPS · Bearer JWT + HttpOnly Cookie (/api/v1/auth)"| API["Express API + Worker (api/)"]
+    API -->|"Drizzle ORM · SQL + pgvector"| DB[("Neon PostgreSQL + pgvector")]
+    API -->|"S3 SDK · Private Bucket"| R2[("Cloudflare R2 (Original Transcripts)")]
+    API -->|"X-AI-Key Header · Stateless JSON"| AI["FastAPI AI Service (ai/)"]
+    AI -->|"LangChain + LangGraph"| LLM["Google Gemini (gemini-2.5-flash & gemini-embedding-001)"]
 ```
 
-## Repository Layout
+### 2. End-to-End User & Data Flow
 
-```text
-meetpilot/
-  web/          React + Vite + TypeScript + Tailwind CSS
-  api/          Express + TypeScript (serves web build; Drizzle schema & migrations in api/src/db)
-  ai/           FastAPI (Python 3.12) + pytest + eval scripts
-  docs/
-    PLAN.md     Master implementation plan
-    decisions.md One-line architectural decisions log
-  AGENTS.md     Rules for AI coding agents
-  PRODUCT.md    Product definition and tone
-  DESIGN.md     Design system guidelines
-  .env.example  Environment configuration template
-  .agents/      Agent skills directory
+```mermaid
+flowchart LR
+    subgraph S1["1. Auth & Team"]
+        direction TB
+        A1["Register or Sign In (Argon2id)"] --> A2["15m JWT in Memory + 30d Cookie"]
+        A2 --> A3["Create Team or Join 48h Invite"]
+    end
+
+    subgraph S2["2. Upload & AI Pipeline"]
+        direction TB
+        B1["Upload .txt (<= 100k Tokens) -> R2"] --> B2["Extract + LangGraph Verify & 1 Repair"]
+        B2 --> B3["600-Token Chunks + 1536d Embed -> Completed"]
+    end
+
+    subgraph S3["3. Human Review & Tasks"]
+        direction TB
+        C1["Inspect Verified vs Unverified Quotes"] --> C2["Approve, Edit, or Reject Proposals"]
+        C2 --> C3["Convert to Team Task (Idempotent)"]
+    end
+
+    subgraph S4["4. Ask & Private History"]
+        direction TB
+        D1["Embed Query -> Top-8 pgvector (sim >= 0.60)"] --> D2["Grounded Answer or Abstain + Verify Citations"]
+        D2 --> D3["Save Private Snapshot to ask_history"]
+    end
+
+    A3 --> B1
+    B3 --> C1
+    B3 --> D1
 ```
 
-## Getting Started
+---
+
+## What Is Built Today
+
+| Area | Implemented Capabilities |
+| --- | --- |
+| **Auth & Security** | Email + password (Argon2id), short-lived 15-minute JWT access token stored in memory only, 30-day revocable `HttpOnly` refresh cookie, server-side authorization centralized in [api/src/permissions.ts](api/src/permissions.ts), Zod input validation, and rate limiting. |
+| **Teams & Invitations** | Single-team isolation, `Owner` and `Member` roles, 48-hour single-use bearer invite links (token hashes stored in DB), ownership transfer, empty-team replacement on invite accept, and empty-team deletion. |
+| **Meetings & AI Pipeline** | Private R2 transcript uploads (up to 5 MB / ~100,000 tokens), background job queue with explicit stage visibility (`Uploaded → Extracting → Analysing → Indexing → Completed`), deterministic quote verification with one bounded LangGraph repair pass, and automatic stage-aware **Retry**. |
+| **Review & Tasks** | Side-by-side meeting summary, key points, decisions, and action items with `Verified`/`Unverified` quote badges. Role-aware conversion (Owners can assign any member; Members can assign themselves) with idempotent task creation and full task CRUD (`/tasks`). |
+| **Ask Meetings & History** | Chat-style two-pane Ask workspace (`/ask`, `/ask/history/:id`) with collapsible private history sidebar, in-composer single-meeting vs. cross-meeting scope selector, compact expandable source citations linking directly to meetings, step-by-step thinking states, and individual history deletion. |
+
+---
+
+## Tech Stack & Repository Layout
+
+```text
+MeetPilot/
+├── web/                  # React 18, Vite, TypeScript, Tailwind CSS (SPA served by Express in prod)
+├── api/                  # Express, TypeScript, Drizzle ORM, Postgres client, AWS S3 SDK (R2)
+│   └── src/db/           # Drizzle schema & SQL migrations
+├── ai/                   # FastAPI (Python 3.12, uv), LangChain, LangGraph, Google GenAI, pytest
+│   ├── app/              # Chunking, embeddings, LangGraph extraction/repair, RAG answering
+│   └── eval/             # Extraction & Ask evaluation scripts + sample transcripts
+├── docs/
+│   ├── PLAN.md           # Full phased architecture & build specification
+│   └── decisions.md      # One-line log of architectural decisions (D1–D52+)
+├── render.yaml           # Two-service Render deployment blueprint (meetpilot + meetpilot-ai)
+├── .env.example          # Environment configuration template
+├── AGENTS.md             # Guardrails & engineering rules for coding agents
+├── DESIGN.md             # Application design system guidelines
+└── PRODUCT.md            # Product scope and tone
+```
+
+---
+
+## Getting Started Locally
 
 ### Prerequisites
-- Node.js (v20+ or v22+) & pnpm
-- Python 3.11+ or 3.12+ & uv
-- Neon PostgreSQL database with `vector` extension
-- Cloudflare R2 bucket with S3-compatible API token
-- Google Gemini API key
 
-### Installation
+- **Node.js** `v20+` and **pnpm** (`v12.x` workspace)
+- **Python** `3.12` and **uv** (for `ai/`)
+- **Neon PostgreSQL** database with the `pgvector` extension enabled
+- **Cloudflare R2** private bucket with an S3-compatible API token
+- **Google Gemini API key**
 
-1. Clone the repository and install root workspace dependencies:
+### 1. Install Dependencies
+
 ```bash
+# Install JavaScript dependencies (root, api, and web)
 pnpm install
-```
 
-2. Configure environment variables:
-```bash
-cp .env.example .env
-# Fill in your database URL, Gemini key, and Cloudflare R2 credentials
-```
-
-3. Set up the Python virtual environment and dependencies for `ai/` using `uv`:
-```bash
+# Install Python dependencies for the AI service
 cd ai
 uv sync
 cd ..
 ```
 
-4. Run database migrations:
+### 2. Configure Environment Variables
+
+```bash
+cp .env.example .env
+```
+
+Fill in `.env` with your credentials (see [`.env.example`](.env.example) for the complete list):
+- **Auth & App:** `JWT_SECRET` (32+ random bytes), `APP_BASE_URL` (`http://localhost:5173` in local dev)
+- **Database:** `DATABASE_URL` (Neon pooled URL) and `DATABASE_URL_DIRECT` (Neon direct URL for migrations)
+- **AI Service Bridge:** `AI_SERVICE_URL` (`http://localhost:8000`), `AI_SERVICE_KEY` (32+ random bytes shared between `api/` and `ai/`)
+- **Gemini:** `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-2.5-flash`), `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`)
+- **Cloudflare R2:** `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET`
+
+### 3. Run Database Migrations
+
 ```bash
 cd api
 pnpm db:generate
@@ -72,17 +142,87 @@ pnpm db:migrate
 cd ..
 ```
 
-5. Run development servers:
+### 4. Start Local Development Servers
+
+Run the Node/React workspace and the Python AI service concurrently:
+
 ```bash
-# In separate terminal windows or using root script:
+# Terminal 1: React frontend (http://localhost:5173) + Express API (http://localhost:4000)
 pnpm dev
+
+# Terminal 2: Stateless FastAPI AI service (http://localhost:8000)
+cd ai && uv run uvicorn app.main:app --reload --port 8000
 ```
 
+> **Tip:** Vite on port `5173` proxies `/api/*` requests directly to Express on port `4000`.
+
+---
+
+## Testing, Linting & Evaluation
+
+> **Note:** Development and integration tests share one Neon database. Tests create isolated `test-*` users and workspaces and leave existing rows untouched—never run `DROP`, `TRUNCATE`, or bulk `DELETE`.
+
+```bash
+# Typecheck & Lint across TypeScript packages
+pnpm typecheck
+pnpm lint
+
+# Frontend unit & API client tests
+pnpm --filter meetpilot-web test
+
+# Backend integration, security & authorization tests
+pnpm --filter meetpilot-api test
+
+# Python AI service tests & formatting/lint checks
+cd ai
+uv run pytest
+uv run ruff check
+uv run ruff format --check
+```
+
+### AI Quality Evaluation Scripts
+
+```bash
+cd ai
+# Evaluate transcript extraction & quote verification accuracy
+uv run python -m eval.run_extraction
+
+# Evaluate Ask Meetings RAG retrieval & abstention behavior
+uv run python -m eval.run_ask
+```
+
+---
+
+## Production Build & Deployment
+
+MeetPilot is configured via [`render.yaml`](render.yaml) as two web services on Render connected to Neon PostgreSQL and Cloudflare R2:
+
+1. **`meetpilot-ai` (Python Web Service):** Built with `uv sync --frozen --no-dev`, exposes `/analyze`, `/embed`, `/embed-query`, and `/answer` behind `X-AI-Key` (with `/docs` disabled in production).
+2. **`meetpilot` (Combined Node Web Service):** Built with `pnpm install --frozen-lockfile && pnpm --filter meetpilot-api build` (which compiles the React production bundle into `web/dist` and serves it directly from Express on the same origin alongside `/api/v1/*`).
+
+---
+
 ## Known Limitations
-- Render free tier instances spin down after 15 minutes of idle time; the initial request may take ~60 seconds to cold start.
-- In-process job worker processes one job at a time; interruptions trigger a restart failure state resolvable via the "Retry" button.
-- Rate limiting is held in memory and resets across service restarts.
-- Single shared Neon database used across development and testing, isolated with `test-*` identifiers.
-- Transcripts exceeding `MAX_TRANSCRIPT_TOKENS` (~100k tokens) are rejected cleanly with `TRANSCRIPT_TOO_LONG` rather than silently truncated.
-- Invitations are bearer links valid for 48 hours and single-use only.
-- Meetings cannot be deleted or re-analyzed once processed.
+
+- **Single-Process Worker:** Background meeting jobs run sequentially in-process inside Express. An interrupted deploy or crash marks an in-flight job as `failed` so a teammate can resume it with **Retry**. (Never scale the Express web service above 1 instance under this worker design.)
+- **In-Memory Rate Limits:** Request rate limits in Express and FastAPI live in memory and reset when a service restarts.
+- **Token & File Bounds:** Transcripts are validated up to `5 MB` and `100,000` tokens (`TRANSCRIPT_TOO_LONG` rejects oversized files rather than truncating silently). Ask questions are capped at `500` characters.
+- **Single-Turn Ask Q&A:** Ask embeds each question independently without multi-turn conversation memory, retrieves up to `8` dense vector chunks (`similarity >= 0.60`) without hybrid full-text search yet, and keeps history as a flat unsearchable list private to each user.
+- **Workspace Constraints:** Users belong to one team at a time (`Owner` or `Member`), invitations are 48-hour bearer links (no email verification), meetings cannot be deleted or re-analyzed once processed, and access tokens stay valid up to 15 minutes after logout/password change.
+- **Free Gemini Terms:** When using free-tier Gemini keys, submitted transcript data may be subject to provider terms—use synthetic or sanitized transcripts.
+
+---
+
+## Future Roadmap
+
+### Next Up (Near-Term)
+- **PDF Transcript Support:** Add `/extract-pdf` inside FastAPI (`pypdf`) with clear user errors for encrypted or scanned/low-text PDFs.
+- **Transcript Search & Highlighting:** Search inside long meeting transcripts and jump directly to the cited passage.
+- **Duplicate Upload Detection:** Detect identical transcripts before consuming storage and AI quota.
+- **Risks Extraction & Task Views:** Extract project risks alongside decisions/action items, plus richer filtering, sorting, and a visual task board.
+
+### Longer-Term Plans
+- **Conversational Follow-Ups & Hybrid RAG:** Support multi-turn chat context in Ask Meetings, searchable/filterable Ask history, `pgvector` HNSW indexes, and hybrid full-text + semantic retrieval for large workspaces.
+- **Multi-Team Switching & Member Lifecycle:** Allow users to belong to and switch across multiple teams, leave teams, and deactivate/remove members while preserving task history.
+- **Email & Account Recovery:** Email verification, password reset flows, and direct invitation emails instead of copy-paste bearer links.
+- **Platform Hardening & Integrations:** Phase 2 segmented LangGraph extraction for very long meetings, background job leases with exponential backoff, workspace audit trails, usage caps, OCR for scanned PDFs, automated CI, and external sync with Slack, Jira, and Google Calendar.
