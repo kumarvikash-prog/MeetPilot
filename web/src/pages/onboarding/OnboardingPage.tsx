@@ -34,7 +34,18 @@ export default function OnboardingPage() {
   const [teamName, setTeamName] = useState('');
   const [inviteInput, setInviteInput] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const [error, setError] = useState<string | null>(null);
+
+  const handleSignOut = async () => {
+    setIsSigningOut(true);
+    try {
+      await logout();
+      navigate('/', { replace: true });
+    } finally {
+      setIsSigningOut(false);
+    }
+  };
 
   const handleCreateTeam = async (e: FormEvent) => {
     e.preventDefault();
@@ -114,8 +125,9 @@ export default function OnboardingPage() {
 
             <button
               type="button"
-              onClick={() => logout()}
-              className="mp-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-pill-line bg-white px-4 py-1.5 text-[13px] font-semibold text-ink-2 hover:border-ink hover:text-ink"
+              onClick={() => void handleSignOut()}
+              disabled={isSigningOut}
+              className="mp-btn inline-flex min-h-[38px] items-center gap-1.5 rounded-full border border-pill-line bg-white px-4 py-1.5 text-[13px] font-semibold text-ink-2 hover:border-ink hover:text-ink disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
               <span>Sign out</span>

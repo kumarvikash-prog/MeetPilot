@@ -771,7 +771,7 @@ export function AskWorkspace() {
                     <img
                       src="/logo.png"
                       alt="MeetPilot"
-                      className="h-10 w-10 rounded-xl border border-slate-200 object-cover shadow-sm"
+                      className="h-10 w-10 object-contain"
                     />
 
                     <h2 className="mt-4 text-lg font-bold tracking-tight text-slate-900 sm:text-xl">

@@ -12,7 +12,7 @@ export function Logo({ size = 30, wordmarkSize = 'nav' }: LogoProps) {
         aria-hidden="true"
         width={size}
         height={size}
-        className={`${size <= 26 ? 'rounded-md' : 'rounded-lg'} object-cover shadow-sm shrink-0`}
+        className="object-contain shrink-0"
       />
       <span
         className={

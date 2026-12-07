@@ -74,7 +74,7 @@ export function AskChatTurn({
         <img
           src="/logo.png"
           alt="MeetPilot"
-          className="mt-0.5 h-7 w-7 shrink-0 rounded-lg border border-slate-200 object-cover"
+          className="mt-0.5 h-7 w-7 shrink-0 rounded-lg border border-slate-200 bg-white p-0.5 object-contain"
         />
 
         <div className="min-w-0 flex-1 space-y-3">
